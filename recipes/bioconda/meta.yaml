@@ -12,10 +12,9 @@ package:
   version: {{ version }}
 
 source:
-  # Local testing only: conda build uses the local sdist. A channel release
-  # must replace this block with the immutable GitHub release archive URL and
-  # its sha256 — a relative path is not a publishable source.
-  path: ../..
+  # Immutable PyPI sdist; the checksum is the one the index publishes.
+  url: https://files.pythonhosted.org/packages/a1/a2/d11b3c8cc6ceaa3a854fe10f3a8b71dd83c41c293159f0f610475a91b0b5/prokname-0.2.2.tar.gz
+  sha256: 78148507f2eb1504b6a5dd1009b6ff93f122e718f627784bf6cfdd204a24805c
 
 build:
   noarch: python
