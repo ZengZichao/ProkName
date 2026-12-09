@@ -210,7 +210,7 @@ def build(status: str, out: Path, *, dry_run: bool,
         "_meta": {
             "kind": ("SeqCode Registry names, filtered by the API's own "
                      f"status={status} selector"),
-            "version": "0.2.0-draft",
+            "version": "0.1.0-draft",
             "retrieved_at": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "source_endpoint": f"{API_BASE}/names.json?status={status}",
             "built_by": "scripts/build_seqcode_snapshot.py",

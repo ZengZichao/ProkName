@@ -49,7 +49,7 @@ pip install -e ".[online]"       # optional: `prokname check --online` clients
 Verify the installation:
 
 ```bash
-prokname --version               # → prokname 0.2.1
+prokname --version               # → prokname 0.2.2
 prokname bench                   # must exit 0 (prints its own "passed n/n" line)
 pytest                           # everything this environment can collect
 pytest --collect-only            # total: its trailing "N tests collected" line

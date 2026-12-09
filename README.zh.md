@@ -129,7 +129,7 @@ prokname holdout                 # CI 检查：A-INFERENCE 子集 ∩ 词库 = �
 
 - **Zichao Zeng**（ORCID [0000-0001-6553-970X](https://orcid.org/0000-0001-6553-970X)）
 - **Yinzhao Wang**（ORCID [0000-0001-8715-1386](https://orcid.org/0000-0001-8715-1386)）
-- **Zenodo 软件存档**：概念 DOI（concept DOI）[10.5281/zenodo.23052777](https://doi.org/10.5281/zenodo.23052777)，始终解析到最新已归档版本；本版本对应 [10.5281/zenodo.25008814](https://doi.org/10.5281/zenodo.25008814)
-- **Zenodo 研究数据**：版本 DOI [10.5281/zenodo.25008836](https://doi.org/10.5281/zenodo.25008836)，概念 DOI [10.5281/zenodo.25008835](https://doi.org/10.5281/zenodo.25008835)
+- **Zenodo 软件存档**：概念 DOI（concept DOI）[10.5281/zenodo.23052777](https://doi.org/10.5281/zenodo.23052777)，始终解析到最新已归档版本；具体版本的版本 DOI 见该记录页面
+- **Zenodo 研究数据**：概念 DOI [10.5281/zenodo.25008835](https://doi.org/10.5281/zenodo.25008835)，始终解析到最新研究数据存档
 
 代码采用 MIT 许可（见 `LICENSE`）。数据许可见 `DATA_LICENSE`：LPSN 衍生部分为 CC BY-SA 4.0，自研规则文件为 CC0 1.0，SeqCode Registry 数据为 CC BY 4.0（2026-09-25 摘自上游页面）。

@@ -45,7 +45,7 @@ pip install -e ".[online]"       # 可选：`prokname check --online` 的客户�
 验证安装：
 
 ```bash
-prokname --version               # → prokname 0.2.1
+prokname --version               # → prokname 0.2.2
 prokname bench                   # 必须退出码 0（自行打印 "passed n/n" 行）
 pytest                           # 当前环境能收集到的全部测试
 pytest --collect-only            # 总数：其末尾的 "N tests collected" 行

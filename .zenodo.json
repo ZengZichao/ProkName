@@ -1,0 +1,42 @@
+{
+  "title": "prokname: a deterministic, auditable decision-support tool for prokaryotic nomenclature under the ICNP and SeqCode",
+  "upload_type": "software",
+  "description": "<p>prokname is a command-line tool and Python library for naming new prokaryotic taxa under the International Code of Nomenclature of Prokaryotes (ICNP) and the SeqCode. Candidate epithets are derived from etymology, genus gender is looked up in a lexicon checked against LPSN or inferred with an explicit refusal, and every verdict carries source attribution. Rules ship as versioned JSON assets, and a seed regression suite reports accuracy with exact confidence intervals and explicit evidence states.</p><p>The software is developed at https://github.com/ZengZichao/ProkName under the MIT licence. The rule assets, annotated benchmark sets, corpus and one full-benchmark output are archived as a separate research-data deposit under concept DOI 10.5281/zenodo.25008835.</p>",
+  "creators": [
+    {
+      "name": "Zeng, Zichao",
+      "orcid": "0000-0001-6553-970X",
+      "affiliation": "Shanghai Jiao Tong University"
+    },
+    {
+      "name": "Wang, Yinzhao",
+      "orcid": "0000-0001-8715-1386",
+      "affiliation": "Shanghai Jiao Tong University"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": [
+    "nomenclature",
+    "taxonomy",
+    "ICNP",
+    "SeqCode",
+    "LPSN",
+    "prokaryotes",
+    "bioinformatics"
+  ],
+  "related_identifiers": [
+    {
+      "relation": "isSupplementedBy",
+      "identifier": "10.5281/zenodo.25008835",
+      "resource_type": "dataset",
+      "scheme": "doi"
+    },
+    {
+      "relation": "isSupplementTo",
+      "identifier": "https://github.com/ZengZichao/ProkName",
+      "resource_type": "software",
+      "scheme": "url"
+    }
+  ]
+}

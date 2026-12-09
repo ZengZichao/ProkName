@@ -7,6 +7,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-09
+
+Documentation and release-metadata patch; no code or rule changes.
+
+### Changed
+- README cites concept DOIs instead of version DOIs, so the PyPI project description
+  cannot go stale when a new version is archived.
+- Added `.zenodo.json`, so the software record carries its authors, licence, keywords
+  and the relation to the research-data deposit directly.
+- `scripts/make_deposit.py` writes the corrected publication section of DEPOSIT.md,
+  and the assembled data deposit records its own DOI in that file.
+- `scripts/build_seqcode_snapshot.py` writes the version string of the shipped
+  snapshot (`0.1.0-draft`) instead of a stale one.
+
 ## [0.2.1] - 2026-12-09
 
 Patch release with no behavioural change. It fixes the five lint errors that made
