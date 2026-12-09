@@ -30,8 +30,9 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.23052777"
     description: "Concept DOI (latest release)"
-  # The version DOI for this release is recorded here after Zenodo publishes
-  # the record for the tag. The concept DOI above stays valid across versions.
+  - type: doi
+    value: "10.5281/zenodo.25008814"
+    description: "Version DOI (this release)"
 license: MIT
 license-url: "https://opensource.org/licenses/MIT"
 repository-code: "https://github.com/ZengZichao/ProkName"
