@@ -48,7 +48,6 @@ from .metrics import (
     PREDICTION_ONLY_LABELS,
     accuracy_events,
     binomial_upper_bound,
-    clopper_pearson_interval,
     compare_systems_paired,
     confusion_matrix,
     exact_binomial_metric,

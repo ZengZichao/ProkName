@@ -149,7 +149,8 @@ Built by: `python3 scripts/make_deposit.py` (deterministic; no network access).
 2. Record the `concept DOI` + `version DOI` in `CITATION.cff`, so the archive record and
    the repository cite the same release.
 3. Re-run `prokname bench --full --json` and compare it with `results/` after
-   removing the volatile fields (`run_at`, `bench_output`, and the interpreter line inside `generated_by`):
+   removing the volatile fields (`run_at`, `bench_output`, and the interpreter line
+   inside `generated_by`):
    `scripts/compare_deposit_results.py results/benchmark_results.json NEW.json`
    reports the semantic diff. Byte-for-byte equality is NOT a valid check, because
    every run stamps its own start time.

@@ -187,8 +187,9 @@ def test_bench_full_exit_code_follows_the_gates(tmp_path, monkeypatch):
     # artifact and exit code must agree, because they are one evaluation
     milestone_json = runner.invoke(app, ["bench", "--full", "--json",
                                          "--no-output", "--require-complete"])
-    assert json.loads(milestone_json.output)["checks_summary"]["passed"] is False
-    assert "b1_false_negative_rate" in json.loads(milestone_json.output)["checks_summary"]["blocking"]
+    milestone_summary = json.loads(milestone_json.output)["checks_summary"]
+    assert milestone_summary["passed"] is False
+    assert "b1_false_negative_rate" in milestone_summary["blocking"]
 
 
 def test_bench_full_writes_the_same_gate_block_it_exits_on(tmp_path, monkeypatch):
