@@ -30,6 +30,14 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.23052777"
     description: "Concept DOI (latest release)"
+  # Version DOI for the current deposit: Zenodo mints it when the record is
+  # published, which cannot happen before upload. Fill it in at that point;
+  # a record without a version DOI is a known, documented gap, not an
+  # oversight. Expected shape once minted (keep the version literal out of
+  # this comment: it is counted as a mirror by the version guard):
+  #   - type: doi
+  #     value: "10.5281/zenodo.<VERSION_DOI>"
+  #     description: "Version DOI for prokname <version>"
 license: MIT
 license-url: "https://opensource.org/licenses/MIT"
 repository-code: "https://github.com/ZengZichao/ProkName"
