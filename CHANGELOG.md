@@ -7,6 +7,64 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-09
+
+Substantive revision of the decision engine and the benchmark report. The verdict
+model changed, so outputs are not backward compatible with 0.1.0; stored projects
+remain readable and their `compliant` values keep their meaning.
+
+### Changed
+- A compliance verdict now requires three separate conditions, each exported: the
+  form matches the rule (`agreement`), the premises are verified
+  (`evidence_verified`: a checked genus-gender entry and a checked formation rule),
+  and the raw input passes the orthography check (`orthography_ok`). `compliant` is
+  `True` only when all three hold; an inferred gender, an unverified adjective
+  formation, the unattested -i/-ii variant or a repaired spelling yields
+  `compliant=None` with `needs_review=True`.
+- The 58-entry genus-gender lexicon records, per entry, the LPSN page, the field it
+  carries, the access date and a `verified` flag; an unverified entry would be
+  returned at medium confidence and flagged for review.
+- Person-genitive evidence corrected against LPSN: *Bartonella henselae* and
+  *Mycobacterium gordonae* honour women, and *Oenococcus kitaharae* (a male honouree
+  taking -ae) is the evidence that the honouree's sex does not select the ending. An
+  attested surname no longer requires a person-gender input.
+- Higher-rank rules record their ICNP citation (Rule 8 for phylum, class and
+  subclass; Rule 9 for order, suborder, family, subfamily, tribe and the removed
+  subtribe category). A formation verdict is separate from `attestation_status`, so
+  an unpublished but correctly formed name can be judged without being credited with
+  prior publication.
+- Routing returns `eligible_paths`, `conflict_guidance` and a `status`. Occupancy
+  produces guidance and no eligible path; `pure_culture` with `candidatus` is
+  reported as needing clarification.
+- Benchmark reporting: macro-F1 counts predictions outside the label domain as false
+  negatives; B2 reports top-1 accuracy, top-3 recall and any-candidate recall
+  separately, with published and constructed cases split; D compares ordered
+  (code, role) pairs; completion checks carry the states `passed`, `failed`,
+  `engine_error`, `insufficient_evidence` and `not_executed`.
+- The query cache records an asset fingerprint and is invalidated when a rule,
+  lexicon or snapshot changes; `check` gains `--no-cache` and `--max-cache-age`.
+- Project storage and exports persist `needs_review`, the sub-verdicts and the asset
+  fingerprint; CSV and Markdown gain the corresponding columns.
+
+### Fixed
+- Multiple exact LPSN records that disagree now fail closed instead of being
+  resolved by API order.
+- The NCBI adapter no longer issues a second GNA request or labels an aggregate hit
+  as an NCBI record.
+- The near-match scan separates orthographic near-misses from infraspecific
+  relations and shared binomials.
+- The NCBI index sidecar is JSON with a strict shape check, not pickle.
+- Duplicate generated candidates are merged; `project export` no longer wraps JSON
+  through the rich renderer.
+
+### Added
+- `scripts/compare_deposit_results.py`, a semantic comparison for archived benchmark
+  results that excludes the per-run timestamp and output path.
+
+### Documentation
+- Living docs updated to the new verdict model, suite results and rule citations;
+  engineering shorthand removed from user-facing text.
+
 ## [0.1.0] - 2026-09-29
 
 First public release of **prokname**, a decision-support tool for naming prokaryotic
@@ -71,7 +129,7 @@ share is the presentation policy described below.
   contradiction — emits a warning presenting both readings rather than resolving it
   silently.
 
-### Added — two-tier deduplication
+### Added — two-stage de-duplication
 
 - **Local near-match (parahomonym) scan** with three documented calibers,
   `--near-match-mode whole|stem|both` (default `whole`). `stem` strips one Latin
@@ -147,14 +205,14 @@ share is the presentation policy described below.
   McNemar for comparisons, and a confusion matrix that keeps every observed label.
   Interval labels are printed verbatim so a reader cannot attach the wrong interval to
   the wrong metric.
-- **`prokname bench --full` is a CI gate** on holdout integrity, the B1 false-negative
-  target and D-set ICNP-preemption correctness. A **violated** gate always fails; a
-  gate whose target the shipped seed **cannot test** is reported as evidence debt and
-  fails only under `--require-complete`, the milestone mode. Nothing is certified by
+- **`prokname bench --full` is a CI check** on holdout integrity, the B1 false-negative
+  target and D-set ICNP-preemption correctness. A **violated** target always fails; a
+  target the shipped seed **cannot test** is reported as evidence debt and
+  fails only under `--require-complete`, the pre-submission mode. Nothing is certified by
   silence: the line prints as `b1_fnr=pass(NOT CERTIFIED)` and the JSON says so too.
 - **Holdout integrity check** (`prokname holdout`) normalises genus names exactly as the
   engine does (transliteration + capitalisation), so a diacritic-spelled genus cannot slip
-  past the disjointness gate; the invariant is the A-inference subset against the
+  past the disjointness check; the invariant is the A-inference subset against the
   published lexicon, and the 15 lexicon genera in the A lookup subset overlap by design
   rather than as leakage.
 - **GAN comparison (C-set)** runs behind GPL-3.0 isolation with a fixed seed, ≥ 3

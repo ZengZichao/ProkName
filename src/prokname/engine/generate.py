@@ -48,6 +48,24 @@ def rank_suffix_policy(rank: str) -> dict:
     return data.rules().get("rank_suffix_policy", {}).get(rank, {})
 
 
+def _rule_assertable(rank: str, policy: dict) -> bool:
+    """Can a suffix rule support a formation verdict at all?
+
+    Three separate conditions, all recorded in rules.json: the entry is
+    verified, its citation has been checked (`rule_citation_verified`, which
+    order and family currently fail), and the suffix is either an ICNP
+    mandatory termination or a SeqCode recommendation rather than an adopted
+    botanical-code convention for an intermediate rank.
+    """
+    if not policy:
+        return False
+    if not policy.get("verified"):
+        return False
+    if not policy.get("rule_citation_verified", True):
+        return False
+    return policy.get("strength") in ("mandatory_icnp", "recommended_by_seqcode")
+
+
 @dataclass
 class Candidate:
     name: str
@@ -59,6 +77,17 @@ class Candidate:
     compliant: bool | None
     warnings: list[str] = field(default_factory=list)
     needs_review: bool = False  # True = the verdict could not be asserted
+    #: Is the NAME FORMED correctly from verified rules? Independent of
+    #: whether it has ever been published.
+    formation_verdict: bool | None = None
+    #: "published" / "not_attested" / None (not checked, e.g. a species epithet)
+    attestation_status: str | None = None
+    #: Is the name available for use? The engine does not check occupancy; that
+    #: is the de-duplication layer's job, so this is None unless a caller sets it.
+    availability_verdict: bool | None = None
+    #: All grammatical categories consistent with this spelling when the
+    #: generator had more than one analysis for it.
+    possible_categories: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return {
@@ -66,9 +95,13 @@ class Candidate:
             "epithet": self.epithet,
             "rank": self.rank,
             "grammatical_category": self.grammatical_category,
+            "possible_categories": self.possible_categories,
             "gender": self.gender,
             "derivation": self.derivation,
             "compliant": self.compliant,
+            "formation_verdict": self.formation_verdict,
+            "attestation_status": self.attestation_status,
+            "availability_verdict": self.availability_verdict,
             "warnings": self.warnings,
             "needs_review": self.needs_review,
         }
@@ -226,6 +259,8 @@ def _higher_rank_candidates(stem_l: str, rank_l: str, etype: str) -> list[Candid
             gender=None, derivation=derivation,
             compliant=True if verified else None,
             warnings=warnings, needs_review=not verified,
+            formation_verdict=True if verified else None,
+            attestation_status="published" if attested.get("verified") else "not_attested",
         )]
 
     word = _compose_higher_rank(derived.stem, suffix)
@@ -255,21 +290,36 @@ def _higher_rank_candidates(stem_l: str, rank_l: str, etype: str) -> list[Candid
             f"{rank_l}, not a mandatory ICNP termination (rules.json "
             "rank_suffix_policy) — compliance is not asserted"
         )
+    if policy.get("strength") == "removed_rank":
+        warnings.append(
+            f"the rank '{rank_l}' no longer exists: the 2022 Revision of the "
+            "ICNP removed it, so the composed word is shown for reference only "
+            "and no formation verdict is issued"
+        )
+    if policy and not policy.get("rule_citation_verified", True):
+        warnings.append(
+            f"the citation for the {rank_l} suffix rule is unverified "
+            "(" + str(policy.get("rule_citation_note", "rule number not checked"))
+            + "), so the formation is reported without a compliance verdict"
+        )
 
-    can_assert = (
-        derived.verified
-        and attested is not None
-        and bool(attested.get("verified"))
-        and policy.get("strength") in ("mandatory_icnp", "recommended_by_seqcode")
-        and bool(policy)
-    )
+    # A formation verdict answers only "is this name correctly built from a
+    # verified stem and a verified suffix rule?". Whether the name has been
+    # published is a separate field, because requiring attestation made the
+    # tool unable to judge exactly the new names it exists to help with.
+    can_assert = derived.verified and _rule_assertable(rank_l, policy)
     if can_assert:
-        derivation += f"; attested as published: {attested.get('source', '')}"
+        if attested:
+            derivation += f"; attested as published: {attested.get('source', '')}"
+        else:
+            derivation += "; formation verified from the stem and suffix rules"
     return [Candidate(
         name=word, epithet=None, rank=rank_l, grammatical_category=None,
         gender=None, derivation=derivation,
         compliant=True if can_assert else None,
         warnings=warnings, needs_review=not can_assert,
+        formation_verdict=True if can_assert else None,
+        attestation_status="published" if attested else "not_attested",
     )]
 
 
@@ -394,44 +444,40 @@ def generate(
             )
 
         elif category is GrammaticalCategory.GENITIVE and etype == "person":
-            if person_gender is None:
+            # An attested surname decides its own paradigm, so the honoured
+            # person's gender is only needed for the unattested fallback. It
+            # used to be demanded unconditionally, which forced users to supply
+            # a value that never entered the ruling.
+            try:
+                form = person_genitive_form(stem_l, person_gender)
+                stem_for_epithet, inflected = _de_inflect(stem_l, form.ending)
+                if inflected:
+                    warnings.append(inflected)
+                    needs_review = True
+                epithet = (
+                    stem_for_epithet if inflected
+                    else attach_ending(stem_for_epithet, form.ending)
+                )
+                derivation = (
+                    f"stem '{stem_l}' + -{form.ending} (genitive noun, latinization "
+                    f"paradigm '{form.paradigm}'"
+                    + (f", honoured person {person_gender}" if person_gender else "")
+                    + f", {stem_ending_type(stem_l)}-stem; independent of genus "
+                    f"gender; {form.reason})"
+                )
+                if not form.verified:
+                    warnings.append(
+                        f"genitive ending -{form.ending} is unverified: "
+                        + form.reason
+                    )
+                    needs_review = True
+            except (GenitiveCellUnavailable, ValueError) as exc:
+                # Only the EXPECTED outcomes (unsigned cell / invalid input)
+                # become a blocked candidate. Anything else is a real engine
+                # defect and must propagate, not masquerade as "blocked".
                 epithet = None
                 derivation = "person genitive blocked"
-                warnings = [
-                    "--person-gender (male/female, of the honoured person) is "
-                    "required for person-derived genitive epithets"
-                ]
-            else:
-                try:
-                    form = person_genitive_form(stem_l, person_gender)
-                    stem_for_epithet, inflected = _de_inflect(stem_l, form.ending)
-                    if inflected:
-                        warnings.append(inflected)
-                        needs_review = True
-                    epithet = (
-                        stem_for_epithet if inflected
-                        else attach_ending(stem_for_epithet, form.ending)
-                    )
-                    derivation = (
-                        f"stem '{stem_l}' + -{form.ending} (genitive noun, latinization "
-                        f"paradigm '{form.paradigm}', honoured person {person_gender}, "
-                        f"{stem_ending_type(stem_l)}-stem; independent of genus gender; "
-                        f"{form.reason})"
-                    )
-                    if not form.verified:
-                        warnings.append(
-                            f"genitive ending -{form.ending} is unverified: "
-                            + form.reason
-                        )
-                        needs_review = True
-                except (GenitiveCellUnavailable, ValueError) as exc:
-                    # Only the EXPECTED outcomes (unsigned M0 cell / invalid
-                    # input) become a blocked candidate. Anything else is a
-                    # real engine defect and must propagate, not masquerade
-                    # as "person genitive blocked".
-                    epithet = None
-                    derivation = "person genitive blocked"
-                    warnings = [str(exc)]
+                warnings = [str(exc)]
 
         elif category is GrammaticalCategory.GENITIVE:  # thing
             epithet = stem_l
@@ -491,6 +537,15 @@ def generate(
         if needs_review and compliant is True:
             # never assert compliance on an input we had to repair (B2)
             compliant = None
+        all_warnings = warnings + validation.warnings
+        # A set that went through the latinizer and was repaired (doubled
+        # ending, nominative genus, raw non-Latin input) is reported, but its
+        # repair is carried into the verdict rather than only into a warning.
+        if not validation.orthography_ok:
+            all_warnings.append(
+                "the candidate was formed from a repaired input; compliance is "
+                "not asserted for the form as typed"
+            )
         out.append(
             Candidate(
                 name=name,
@@ -500,11 +555,55 @@ def generate(
                 gender=gr.gender.value if gr.gender else None,
                 derivation=derivation,
                 compliant=compliant,
-                warnings=warnings + validation.warnings,
-                needs_review=needs_review or validation.needs_review,
+                warnings=all_warnings,
+                needs_review=(needs_review or validation.needs_review
+                              or compliant is None),
+                formation_verdict=validation.agreement,
+                attestation_status=None,
             )
         )
-    return out
+    return _merge_duplicate_candidates(out)
+
+
+def _merge_duplicate_candidates(candidates: list[Candidate]) -> list[Candidate]:
+    """One output row per (name, epithet); analyses are merged, not duplicated.
+
+    The feature branch can reach the same spelling from two categories (for
+    example an input stem that already carries a modelled ending is passed
+    through by the adjective branch and again by the appositive branch). Two
+    identical names with two different analyses used to be emitted as two
+    candidates; downstream that looks like two names. They are merged, the
+    strongest verdict wins, and every analysis is recorded in
+    `possible_categories`.
+    """
+    merged: list[Candidate] = []
+    index: dict[tuple[str, str | None], int] = {}
+    rank_verdict = {True: 2, None: 1, False: 0}
+    for cand in candidates:
+        key = (cand.name, cand.epithet)
+        if key not in index:
+            index[key] = len(merged)
+            merged.append(cand)
+            continue
+        kept = merged[index[key]]
+        categories = {
+            c for c in [kept.grammatical_category, cand.grammatical_category] if c
+        }
+        possible = list(dict.fromkeys(
+            kept.possible_categories
+            + cand.possible_categories
+            + [c for c in [kept.grammatical_category, cand.grammatical_category] if c]
+        ))
+        if rank_verdict[cand.compliant] > rank_verdict[kept.compliant]:
+            kept.compliant = cand.compliant
+            kept.grammatical_category = cand.grammatical_category
+        kept.possible_categories = possible if len(categories) > 1 else kept.possible_categories
+        kept.warnings = list(dict.fromkeys(kept.warnings + cand.warnings))
+        kept.needs_review = kept.compliant is None
+        kept.formation_verdict = kept.compliant
+        if cand.derivation not in kept.derivation:
+            kept.derivation = kept.derivation + " | alternative analysis: " + cand.derivation
+    return merged
 
 
 def _generation_categories(etype: str, stem_l: str) -> list[GrammaticalCategory]:

@@ -10,12 +10,26 @@ authors:
   - family-names: "Zeng"
     given-names: "Zichao"
     orcid: "https://orcid.org/0000-0001-6553-970X"
+  - family-names: "Wang"
+    given-names: "Yinzhao"
+    orcid: "https://orcid.org/0000-0001-8715-1386"
+# Both authors are listed because both are credited on the archived dataset
+# (Zeng and Wang, 2026) and on the manuscript; a software record that names
+# only one of them is an attribution gap, not a scoping decision.
 type: software
-version: 0.1.0
-date-released: "2026-09-29"
+version: 0.2.0
+date-released: "2026-12-09"
 # The Zenodo concept DOI, not a version DOI: it resolves to the latest archived
 # release and never needs bumping alongside `version`, so it cannot drift.
 doi: "10.5281/zenodo.23052777"
+identifiers:
+  # Concept DOI above resolves to the latest release. A version DOI is needed
+  # for byte-level reproducibility of the version this record describes; it is
+  # added at release time (Zenodo mints it when the deposit is published) and
+  # the release checklist in DEPOSIT.md requires both.
+  - type: doi
+    value: "10.5281/zenodo.23052777"
+    description: "Concept DOI (latest release)"
 license: MIT
 license-url: "https://opensource.org/licenses/MIT"
 repository-code: "https://github.com/ZengZichao/ProkName"
@@ -33,10 +47,11 @@ abstract: >-
   the International Code of Nomenclature of Prokaryotes (ICNP) and the
   SeqCode. It provides deterministic, rule-based generation of candidate
   names from etymology inputs, dual-mode genus gender determination,
-  grammatical agreement validation (three-way categories: true adjective,
-  genitive noun, appositive noun), dual-code routing (ICNP vs SeqCode with
-  ICNP-preemption awareness), and two-tier deduplication (authority APIs +
-  local parahomonym scan). The tool is designed for reproducibility and
+  grammatical agreement validation (four categories: true adjective,
+  participle or common-gender adjective, genitive noun, and noun in
+  apposition), dual-code routing (ICNP vs SeqCode with advisory ICNP-occupancy
+  guidance), and two-stage de-duplication (authority sources plus a local
+  near-match scan). The tool is designed for reproducibility and
   auditability: all rules are versioned JSON data assets, no large language
   models are used in the core pipeline, and every output carries source
   attribution and license information.
@@ -47,10 +62,13 @@ preferred-citation:
     - family-names: "Zeng"
       given-names: "Zichao"
       orcid: "https://orcid.org/0000-0001-6553-970X"
+    - family-names: "Wang"
+      given-names: "Yinzhao"
+      orcid: "https://orcid.org/0000-0001-8715-1386"
   # Second mirror of the single source of truth — keep equal to the
   # `version:` above; tests/test_version_consistency.py enforces both.
-  version: 0.1.0
-  date-released: "2026-09-29"
+  version: 0.2.0
+  date-released: "2026-12-09"
   doi: "10.5281/zenodo.23052777"
   license: MIT
   repository-code: "https://github.com/ZengZichao/ProkName"

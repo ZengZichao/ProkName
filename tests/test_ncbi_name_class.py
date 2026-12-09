@@ -12,6 +12,7 @@ suite exercised that path with a real file, which is why it needed a dedicated t
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -45,13 +46,22 @@ def test_index_helpers_run_without_name_errors(tmp_path, monkeypatch):
     sig = ncbi._index_signature(names)
     assert sig[0].endswith("names.dmp") and len(sig) == 3
     sidecar = ncbi._index_sidecar_path(sig)
-    assert sidecar is not None and sidecar.name.endswith(".pkl")
+    assert sidecar is not None and sidecar.name.endswith(".json")
     import gzip
 
     index = ncbi._build_index(names, open)
     assert "bacillus subtilis" in index, index
     same_taxid = index["bacillus subtilis"] == [("scientific name", "1")]
     assert same_taxid or index["bacillus subtilis"], index
+    # Round-trip through the JSON sidecar, and refuse a corrupt one.
+    ncbi._write_sidecar(sidecar, index)
+    assert ncbi._deserialise_index(
+        json.loads(sidecar.read_text(encoding="utf-8"))
+    ) == index
+    with pytest.raises(ValueError):
+        ncbi._deserialise_index({"version": 999, "names": {}})
+    with pytest.raises(ValueError):
+        ncbi._deserialise_index({"version": 1, "names": {"x": [["only-one"]]}})
     # gzip opener must be selectable too (taxdump ships as .tar.gz)
     assert callable(gzip.open)
 

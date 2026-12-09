@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "version": "0.2.0-m0",
+    "version": "0.2.0-draft",
     "asset_kind": "type-genus declension-stem lexicon for higher-rank name derivation",
-    "status": "M0 draft. Names of suprageneric taxa are formed from the GENITIVE (declension) STEM of the type-genus name, never from the nominative. Only entries individually flagged verified:true may be used to assert compliance; every emitted name additionally has to appear in 'attested_higher_rank_names' with verified:true, otherwise the engine returns needs_review / compliant=None.",
+    "status": "draft. Names of suprageneric taxa are formed from the GENITIVE (declension) STEM of the type-genus name, never from the nominative. Only entries individually flagged verified:true may be used to assert a formation verdict. Whether the composed name has also been published is reported separately as attestation_status: a correctly formed but unpublished name receives a formation verdict, and an attested name does not by itself substitute for a verified stem and suffix rule.",
     "provenance": [
       "ICNP (2022), rules on names of suprageneric taxa: family and order names are formed from the stem of the name of the type genus plus the termination -aceae / -ales (exact article numbers are NOT re-verified here — see rule_citation_status).",
       "SeqCode curation guide (local snapshot seqcode-documentation/guide/curation.md:158-165): 'Confirm that the correct rank ... families should end in the suffix -aceae, orders ... -ales, classes ... -ia, phyla ... -ota.' and step 2: 'Check that the name is formed from the inferred stem of the type genus name.'",
@@ -231,7 +231,7 @@
       "nominative_ending": "on",
       "replacement": "on",
       "verified": false,
-      "anchor": "no LPSN instance inspected for this repository — pending M0 sign-off",
+      "anchor": "no LPSN instance inspected for this repository — pending expert sign-off",
       "note": "Greek -on genera usually have the genitive in -ontos (-ont- stem); the identity mapping below is deliberately unverified."
     },
     {
@@ -239,7 +239,7 @@
       "nominative_ending": "er",
       "replacement": "er",
       "verified": false,
-      "anchor": "Bdellovibacter is the counter-example (published family is Bdellovibrionaceae) — pending M0 sign-off",
+      "anchor": "Bdellovibacter is the counter-example (published family is Bdellovibrionaceae) — pending expert sign-off",
       "note": "identity mapping: some -er/-bacter genera take an irregular stem; never assert compliance from this rule."
     },
     {
@@ -247,7 +247,7 @@
       "nominative_ending": "is",
       "replacement": "is",
       "verified": false,
-      "anchor": "no LPSN instance inspected for this repository — pending M0 sign-off",
+      "anchor": "no LPSN instance inspected for this repository — pending expert sign-off",
       "note": "identity mapping for 3rd-declension -is genera (genitive -is/-inis)."
     }
   ],
@@ -264,7 +264,7 @@
       "subtribe": {
         "name": "Streptomycinae",
         "verified": false,
-        "source": "rules.json rank_suffix_examples (M0 anchored list) — NOT re-verified against LPSN inside this repository",
+        "source": "rules.json rank_suffix_examples (anchored example list) — NOT re-verified against LPSN inside this repository",
         "note": "Tribal ranks are built on the 'Streptomyco-' stem (tribe Streptomyceae, subtribe Streptomycinae), NOT on the family stem 'Streptomycet-' (Streptomycetaceae). Mechanical composition would give 'Streptomycetinae', so this exception exists precisely because the regular rule cannot reproduce the anchored example (a machine check catches exactly this)."
       }
     }
@@ -277,7 +277,7 @@
     { "name": "Bacilloideae", "rank": "subfamily", "type_genus": "Bacillus", "verified": true, "source": "LPSN" },
     { "name": "Streptomycetaceae", "rank": "family", "type_genus": "Streptomyces", "verified": true, "source": "LPSN" },
     { "name": "Streptomycetales", "rank": "order", "type_genus": "Streptomyces", "verified": true, "source": "LPSN" },
-    { "name": "Streptomycinae", "rank": "subtribe", "type_genus": "Streptomyces", "verified": false, "source": "rules.json M0 example list — irregular tribal stem, see higher_rank_exceptions; not re-verified against LPSN here" },
+    { "name": "Streptomycinae", "rank": "subtribe", "type_genus": "Streptomyces", "verified": false, "source": "rules.json example list — irregular tribal stem, see higher_rank_exceptions; not re-verified against LPSN here" },
     { "name": "Pseudomonadaceae", "rank": "family", "type_genus": "Pseudomonas", "verified": true, "source": "LPSN" },
     { "name": "Pseudomonadales", "rank": "order", "type_genus": "Pseudomonas", "verified": true, "source": "LPSN" },
     { "name": "Pseudomonadota", "rank": "phylum", "type_genus": "Pseudomonas", "verified": true, "source": "LPSN (replacement name for Proteobacteria)" },

@@ -5,10 +5,15 @@ genus gender. What decides the ending is the DECLENSION PARADIGM the surname
 was latinized into — not the honoured person's sex, and not whether the stem
 happens to end in a vowel or a consonant:
 
-    -a  (1st declension)  -> -ae   Bartonella henselae, Mycobacterium gordonae
-                              (both honour a MAN: sex is not the trigger)
+    -a  (1st declension)  -> -ae   Oenococcus kitaharae (MALE honouree),
+                                   Bartonella henselae (female honouree)
     -ius/-us (2nd)        -> -ii   Shigella boydii, Coxiella burnetii
     -er (3rd declension)  -> -i    Borrelia burgdorferi, Pseudomonas stutzeri
+
+The two -ae examples carry opposite honouree sexes: the ending tracks the
+declension of the latinized surname, not the sex of the person honoured. (An
+earlier version of this asset called henselae and gordonae "male" honourees;
+both honour women and were re-checked against LPSN on 2026-12-09.)
 
 The paradigm of a given surname is only knowable from the published name, so
 `person_genitive.json` carries a surname lexicon (each entry anchored to an

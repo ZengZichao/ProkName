@@ -94,7 +94,8 @@ ROUTE_ROLES = frozenset({
     "only-viable",      # SeqCode, the sole channel (MAG/SAG/Candidatus) — a
                         # constraint, so it must never read as "recommended"
     "conflict-guidance",  # advisory entry about an existing name, not a route
-    "needs-source",     # gate: no path selectable until the source is known
+    "needs-source",     # no path selectable until the source is known
+    "needs-clarification",  # contradictory input; paths depend on the answer
 })
 
 
@@ -126,30 +127,45 @@ class RoutingResult:
     source: str
     candidatus: bool
     icnp_occupied: bool | None  # None = not checked yet
-    viable_paths: list[PathOption] = field(default_factory=list)
+    #: Paths through which THIS taxon may actually be named.
+    eligible_paths: list[PathOption] = field(default_factory=list)
+    #: Advisory entries about a name that already exists. They are not routes
+    #: for the new taxon and used to be mixed into `viable_paths`, which made a
+    #: MAG case in an occupied name look as if it had an ICNP route.
+    conflict_guidance: list[PathOption] = field(default_factory=list)
+    #: routed | needs_source | conflict | needs_review
+    status: str = "routed"
     warnings: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
     @property
-    def primary_path(self) -> PathOption | None:
-        """The first path, or None — never an IndexError.
+    def viable_paths(self) -> list[PathOption]:
+        """Back-compatible view: the eligible paths only.
 
-        Callers that used to write ``result.viable_paths[0]`` should use this
-        (review that finding / §6: an unknown source produced an empty list that
-        callers indexed).
+        Callers written before the split read `viable_paths`; keeping it as a
+        property (rather than a second field) means no caller can mutate the
+        two lists into disagreement.
         """
-        return self.viable_paths[0] if self.viable_paths else None
+        return self.eligible_paths
+
+    @property
+    def primary_path(self) -> PathOption | None:
+        """The first eligible path, or None — never an IndexError."""
+        return self.eligible_paths[0] if self.eligible_paths else None
 
     def path_for(self, code: str) -> PathOption | None:
-        """First path offered under `code` ("ICNP" / "SeqCode"), or None."""
-        return next((p for p in self.viable_paths if p.code == code), None)
+        """First eligible path offered under `code` ("ICNP" / "SeqCode"), or None."""
+        return next((p for p in self.eligible_paths if p.code == code), None)
 
     def as_dict(self) -> dict:
         return {
             "source": self.source,
             "candidatus": self.candidatus,
             "icnp_occupied": self.icnp_occupied,
-            "viable_paths": [p.as_dict() for p in self.viable_paths],
+            "status": self.status,
+            "eligible_paths": [p.as_dict() for p in self.eligible_paths],
+            "conflict_guidance": [p.as_dict() for p in self.conflict_guidance],
+            "viable_paths": [p.as_dict() for p in self.eligible_paths],
             "warnings": self.warnings,
             "notes": self.notes,
         }
@@ -217,6 +233,7 @@ def route(
     )
 
     if src is RouteSource.UNKNOWN:
+        result.status = "needs_source"
         result.warnings.append(
             "data source unknown: specify pure_culture, MAG or SAG before routing"
         )
@@ -231,11 +248,11 @@ def route(
                 "routing. " + PREEMPTION_PROVENANCE
             )
         result.notes.append(ICNP_OCCUPANCY_NOTE)
-        # §6 defect: this branch used to return an EMPTY
-        # viable_paths, which callers indexed. A well-defined single entry
-        # saying "no path is selectable yet" is returned instead — with code
-        # "unknown", so nobody can mistake it for a recommended route.
-        result.viable_paths.append(
+        # This branch used to return an EMPTY path list, which callers
+        # indexed. A well-defined single entry saying "no path is selectable
+        # yet" is returned instead — with code "unknown", so nobody can
+        # mistake it for a recommended route.
+        result.eligible_paths.append(
             PathOption(
                 code="unknown",
                 role="needs-source",
@@ -251,14 +268,20 @@ def route(
             )
         )
         if icnp_occupied is True:
-            result.viable_paths.extend(_conflict_guidance_paths(src))
+            # Occupancy blocks any routing whatever the source turns out to be,
+            # so the conflict is the status and no eligible path is offered.
+            result.status = "conflict"
+            result.eligible_paths.clear()
+            result.conflict_guidance.extend(_conflict_guidance_paths(src))
         return result
 
     if icnp_occupied is True:
-        # that finding: this used to hard-return the ICNP guidance ALONE, on a
+        # This branch used to hard-return the ICNP guidance ALONE, on a
         # premise that is community practice rather than an article of either
-        # code. The SeqCode option stays visible — conflict advice and
-        # provenance attached — because the two codes are independent.
+        # code. The occupancy finding is now reported as guidance, separate
+        # from the eligible paths: a name that is already taken is a conflict
+        # to settle, not a routing choice.
+        result.status = "conflict"
         result.warnings.append(
             "ICNP pre-emption (advisory, not a code requirement): LPSN "
             "reports a validly published name for the target. Registering the "
@@ -267,7 +290,7 @@ def route(
             "settle the existing name first (synonymy / different taxon). "
             + PREEMPTION_PROVENANCE
         )
-        result.viable_paths.extend(_conflict_guidance_paths(src))
+        result.conflict_guidance.extend(_conflict_guidance_paths(src))
         return result
 
     if icnp_occupied is None:
@@ -276,8 +299,45 @@ def route(
             + ICNP_OCCUPANCY_NOTE
         )
 
+    if src is RouteSource.PURE_CULTURE and candidatus:
+        # Semantically contradictory input: Candidatus status is reserved for
+        # uncultured prokaryotes. Emitting a single "SeqCode only-viable" path
+        # after a warning hid the contradiction behind a definitive answer, so
+        # the result is explicitly a needs-review with both readings shown.
+        result.status = "needs_review"
+        result.warnings.append(
+            "contradictory input: pure_culture and Candidatus are in tension — "
+            "Candidatus status is reserved for uncultured taxa. If the organism "
+            "is genuinely culturable, an ordinary ICNP (or SeqCode) name without "
+            "the Candidatus prefix is the appropriate route; if it is not, the "
+            "data source is not pure_culture. Resolve the input before routing."
+        )
+        result.eligible_paths.append(
+            PathOption(
+                code="ICNP",
+                role="needs-clarification",
+                tradeoffs=[
+                    "viable only if the organism is genuinely a pure culture; "
+                    "the Candidatus prefix would then have to be dropped",
+                    "requires deposition of a viable type strain",
+                ],
+            )
+        )
+        result.eligible_paths.append(
+            PathOption(
+                code="SeqCode",
+                role="needs-clarification",
+                tradeoffs=[
+                    "viable either way: SeqCode accepts cultured organisms and "
+                    "also allows Candidatus formatting for uncultured ones",
+                    "the input must say which situation applies",
+                ],
+            )
+        )
+        return result
+
     if src is RouteSource.PURE_CULTURE and not candidatus:
-        result.viable_paths.append(
+        result.eligible_paths.append(
             PathOption(
                 code="ICNP",
                 role="default",
@@ -289,7 +349,7 @@ def route(
                 ],
             )
         )
-        result.viable_paths.append(
+        result.eligible_paths.append(
             PathOption(
                 code="SeqCode",
                 role="alternative",
@@ -316,23 +376,11 @@ def route(
             "in roman (non-italic), the name itself italic; SeqCode can "
             "validly publish such names"
         )
-        if src is RouteSource.PURE_CULTURE:
-            # Semantically contradictory input: Candidatus status is reserved
-            # for uncultured prokaryotes, so "pure_culture + candidatus" must
-            # not be silently resolved to one reading.
-            result.warnings.append(
-                "contradictory input: pure_culture and Candidatus are in "
-                "tension — Candidatus status is reserved for uncultured "
-                "taxa. Interpreted here as 'SeqCode registration with "
-                "Candidatus formatting'; if the organism is genuinely "
-                "culturable, an ordinary ICNP (or SeqCode) name without the "
-                "Candidatus prefix is the appropriate route."
-            )
     if src is RouteSource.MAG:
         tradeoffs.append("MAG as type: meet the SeqCode quality thresholds for MAGs")
     if src is RouteSource.SAG:
         tradeoffs.append("SAG as type: meet the SeqCode quality thresholds for SAGs")
-    result.viable_paths.append(
+    result.eligible_paths.append(
         PathOption(code="SeqCode", role="only-viable", tradeoffs=tradeoffs)
     )
     result.notes.append(

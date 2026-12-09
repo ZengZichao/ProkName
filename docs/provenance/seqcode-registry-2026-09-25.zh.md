@@ -8,7 +8,7 @@
 本记录解决两件事——`src/prokname/dedup/seqcode.py` 与 `DATA_LICENSE` 曾把它们记为未
 决问题：
 
-1. M0 翻转清单第 1 项（"record the endpoint path/method/parameters from
+1. 专家审阅清单第 1 项（"record the endpoint path/method/parameters from
    https://registry.seqco.de/page/api"）与第 3 项（"confirm the field names that
    answer 'registered / valid under SeqCode'"）；
 2. `DATA_LICENSE` 关于 SeqCode 衍生数据再分发条款的那个未解决项——也就是该文件现在
@@ -100,7 +100,7 @@ names/(id).json 另外记载 rank, status_name, priority_date,
 3 350 个 SeqCode 名 × 112 页（每页 30 条），是一次有界的抓取，其形状与本仓库
 `scripts/rebuild_corpus.py` 已为 LPSN 衍生近似名语料所做的事相同。一份带版本号的
 `seqcode_registered.json` 快照可以让 `check` 依据本地数据作出裁定，而不必为一个问题
-花掉 112 次请求，这也正是 M0 想要的“可专家签字、可审计”的姿态：一份有日期、有署名的
+花掉 112 次请求，这也正是“可专家签字、可审计”的要求：一份有日期、有署名的
 快照，胜过一次答案每次运行都在变的在线调用。
 
 这是一次设计变更（新增随包数据资产、新增刷新节奏、并了结一项许可义务——见下），
@@ -143,7 +143,7 @@ names/(id).json 另外记载 rank, status_name, priority_date,
 **完整性结论可以复现。** 两次连续的 `status=SeqCode` 抓取各走完 114 页，分别得到
 2 517 与 2 537 个不重复的名字，二者共有的仅 2 453 个：64 个名字只出现在第一轮，84 个
 只出现在第二轮——而两轮里 API 报告的行数都是 3 417。因此“快照中没有”仍旧不构成“注册
-中心里没有”的证据，M0 那道门仍停在 2026-09-25 的记录把它放下的位置。
+中心里没有”的证据，这项专家签字仍停在 2026-09-25 的记录把它放下的位置。
 
 `scripts/probe_seqcode_api.py` 里的 `RECORDED` 表现在承载 2026-11-13 的数值，这正是
 计划任务 live-smoke 所比对的基准。随包快照**刻意未**重建：它到今天为 49 天，远在

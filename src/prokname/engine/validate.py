@@ -7,10 +7,25 @@ common-gender adjectives (the fourth category) have a single form for
 m/f/n, so agreement cannot fail for them and they must not be mislabelled as
 nouns in apposition.
 
-Three-state contract: `compliant` is only True when there is
-positive evidence — an attested paradigm form, an attested indeclinable
-epithet, or an attested surname latinization. Anything that merely "does not
-look like an adjective" is needs_review (None), never an implied ✓.
+Three-state contract
+--------------------
+`compliant` is True only when three independent conditions hold:
+
+1. the grammatical form actually matches a rule (`agreement` is True);
+2. every premise behind that match is verified (`evidence_verified`): the
+   genus gender is a verified lexicon entry or an explicit user declaration —
+   never an ending inference — and the adjective formation that matched is
+   flagged verified in rules.json;
+3. the raw input passes the orthography check (`orthography_ok`): Latin
+   letters only, lowercase, non-empty. Cleaning a name up and then judging the
+   cleaned form is reported separately and can never produce a ✓ for the raw
+   input.
+
+Anything short of all three is `compliant=None` with `needs_review=True`.
+`agreement` is kept as its own field so a caller can still see "the form
+matches the inferred gender" without that observation being promoted to a
+compliance verdict. The three fields are exported by `as_dict()`; downstream
+storage and the CLI persist them.
 """
 
 from __future__ import annotations
@@ -29,6 +44,7 @@ from .orthography import (
     VOWELS,
     attach_ending,
     latinize,
+    orthography_ok,
     orthography_warnings,
     split_ending,
 )
@@ -63,6 +79,13 @@ class ValidationResult:
     warnings: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     needs_review: bool = False  # True whenever a verdict could not be asserted
+    #: Does the form match the rule, independent of whether its premises are
+    #: verified? True / False / None (not analysable).
+    agreement: bool | None = None
+    #: Are the premises behind `agreement` verified (gender + formation rule)?
+    evidence_verified: bool = False
+    #: Does the RAW input pass the orthography check?
+    orthography_ok: bool = True
 
     def as_dict(self) -> dict:
         return {
@@ -73,10 +96,50 @@ class ValidationResult:
             "gender": self.gender.as_dict() if self.gender else None,
             "expected_ending": self.expected_ending,
             "compliant": self.compliant,
+            "agreement": self.agreement,
+            "evidence_verified": self.evidence_verified,
+            "orthography_ok": self.orthography_ok,
             "warnings": self.warnings,
             "notes": self.notes,
             "needs_review": self.needs_review,
         }
+
+
+def _verdict(agreement: bool | None, evidence_verified: bool,
+             orthography_ok: bool) -> bool | None:
+    """The single place where the three-state verdict is decided."""
+    if not orthography_ok:
+        # An input that is not a Latin-letter lowercase word is outside the
+        # rule set; cleaning it up and judging the cleaned form is reported as
+        # a separate observation, never as a verdict on the input.
+        return None
+    if agreement is None:
+        return None
+    if evidence_verified:
+        return agreement
+    return None
+
+
+def _result(
+    *, genus, epithet, etype, category, gender, expected, warnings, notes,
+    agreement, evidence_verified, orthography_ok,
+) -> ValidationResult:
+    compliant = _verdict(agreement, evidence_verified, orthography_ok)
+    return ValidationResult(
+        genus=genus,
+        epithet=epithet,
+        etymology_type=etype,
+        grammatical_category=category,
+        gender=gender,
+        expected_ending=expected,
+        compliant=compliant,
+        warnings=warnings,
+        notes=notes,
+        needs_review=compliant is None,
+        agreement=agreement,
+        evidence_verified=evidence_verified,
+        orthography_ok=orthography_ok,
+    )
 
 
 def _adjective_endings(formation: str) -> dict:
@@ -86,6 +149,18 @@ def _adjective_endings(formation: str) -> dict:
             f"unknown adjective formation {formation!r}; known: {sorted(table)}"
         )
     return {g: e for g, e in table[formation].items() if isinstance(e, str)}
+
+
+def formation_verified(formation: str) -> bool:
+    """Is the formation itself backed by an inspected LPSN instance?
+
+    The verification flag lives next to the paradigm table in rules.json
+    (`epithet_adjective_verified`). It is per formation, not per table, because
+    a container-level `verified: true` must never upgrade an unverified child
+    (origin_inus and resembling_eus are shipped as proposals).
+    """
+    entry = data.rules().get("epithet_adjective_verified", {}).get(formation, {})
+    return bool(entry.get("verified")) if isinstance(entry, dict) else bool(entry)
 
 
 def _place_formations() -> list[str]:
@@ -289,20 +364,37 @@ def validate_agreement(
     etype = EtymologyType(etymology_type).value
     epithet_l = latinize(epithet)
     genus_l = latinize(genus)
-    warnings: list[str] = list(orthography_warnings(epithet))
+    clean_input = orthography_ok(epithet)
+    raw_warnings: list[str] = list(orthography_warnings(epithet))
+    if not clean_input and raw_warnings:
+        raw_warnings.append(
+            "the raw input is not a valid ICNP epithet; the analysis below is "
+            "performed on its latinized form and cannot yield a compliance "
+            "verdict for the raw input"
+        )
     notes: list[str] = []
     categories = categories_for(etype)
+
+    def base(**kwargs) -> ValidationResult:
+        return _result(
+            genus=genus, epithet=epithet, etype=etype,
+            orthography_ok=clean_input, **kwargs,
+        )
 
     # ---- prohibited combinations (ICNP Rule 20 note) ------------------------
     hits = _prohibited_hits(genus_l, epithet_l)
     hard = [h for h in hits if h.get("verdict") == "non_compliant"]
     soft = [h for h in hits if h.get("verdict") != "non_compliant"]
+    warnings = list(raw_warnings)
     for rule in hits:
         warnings.append(
             f"prohibited pattern '{rule['id']}': {rule.get('example', epithet)} — "
             f"{rule.get('source', 'no source given')}"
         )
     if hard:
+        # A prohibited combination is a definite violation of a rule that is
+        # stated in the asset itself, so it is asserted regardless of the
+        # gender premise (no agreement check is performed at all).
         return ValidationResult(
             genus=genus, epithet=epithet, etymology_type=etype,
             grammatical_category=None, gender=None, expected_ending=None,
@@ -311,17 +403,17 @@ def validate_agreement(
                 "combination is prohibited outright, so no agreement check is "
                 "performed (the name cannot be validated as publishable)"
             ],
-            needs_review=False,
+            needs_review=False, agreement=False, evidence_verified=True,
+            orthography_ok=clean_input,
         )
     if soft:
         # e.g. a doubled inflection: an input defect, not a nomenclatural
         # violation — refuse to assert anything (B2).
-        return ValidationResult(
-            genus=genus, epithet=epithet, etymology_type=etype,
-            grammatical_category=None, gender=None, expected_ending=None,
-            compliant=None, warnings=warnings,
+        return base(
+            category=None, gender=None, expected=None,
+            warnings=warnings,
             notes=notes + ["input cannot be analysed as stated; needs expert review"],
-            needs_review=True,
+            agreement=None, evidence_verified=False,
         )
 
     # ---- attested indeclinable epithets (participle / common gender) --------
@@ -329,9 +421,9 @@ def validate_agreement(
         anchored = _indeclinable_anchor(epithet_l)
         if anchored is not None:
             return _indeclinable_result(
-                genus, epithet, etype, anchored.get("kind", "participle"),
+                base, genus, epithet, etype, anchored.get("kind", "participle"),
                 bool(anchored.get("verified")), anchored.get("example", ""),
-                warnings, notes, gender_override, categories,
+                warnings, notes, gender_override,
             )
         if etype == "feature" and GrammaticalCategory.PARTICIPLE in categories:
             # -ans / -ens present participles are common-gender: their form is
@@ -339,9 +431,9 @@ def validate_agreement(
             participle = _participle_ending(epithet_l)
             if participle is not None:
                 return _indeclinable_result(
-                    genus, epithet, etype, participle.get("kind", "participle"),
+                    base, genus, epithet, etype, participle.get("kind", "participle"),
                     bool(participle.get("verified")), participle.get("source", ""),
-                    warnings, notes, gender_override, categories,
+                    warnings, notes, gender_override,
                 )
 
     # ---- invariant compounds (rules.json epithet_invariant) -----------------
@@ -349,21 +441,19 @@ def validate_agreement(
     # indeclinable compound and must never be declined for the genus gender.
     invariant = invariant_epithet_rule(epithet_l)
     if invariant is not None and etype != "person":
-        return _invariant_result(
-            genus, epithet, etype, invariant, warnings, notes
-        )
+        return _invariant_result(base, invariant, warnings, notes)
 
     # ---- adjective branch ---------------------------------------------------
     if GrammaticalCategory.ADJECTIVE in categories:
         return _adjective_result(
-            genus, epithet, epithet_l, etype, warnings, notes, categories,
+            base, genus, epithet, epithet_l, etype, warnings, notes, categories,
             gender_override, adjective_formation,
         )
 
     # ---- person-genitive branch ---------------------------------------------
     if GrammaticalCategory.GENITIVE in categories and etype == "person":
         return _person_genitive_result(
-            genus, epithet, epithet_l, etype, person_gender, warnings, notes
+            base, epithet_l, etype, person_gender, warnings, notes
         )
 
     # ---- thing-genitive branch ----------------------------------------------
@@ -373,25 +463,18 @@ def validate_agreement(
             "declension (e.g. cholerae) and cannot be verified from the "
             "epithet spelling alone; check against the etymology"
         )
-        return ValidationResult(
-            genus=genus,
-            epithet=epithet,
-            etymology_type=etype,
-            grammatical_category=GrammaticalCategory.GENITIVE.value,
-            gender=None,
-            expected_ending=None,
-            compliant=None,
-            warnings=warnings,
-            notes=notes,
-            needs_review=True,
+        return base(
+            category=GrammaticalCategory.GENITIVE.value,
+            gender=None, expected=None, warnings=warnings, notes=notes,
+            agreement=None, evidence_verified=False,
         )
 
     # ---- appositive branch ---------------------------------------------------
-    return _appositive_result(genus, epithet, etype, warnings, categories, notes)
+    return _appositive_result(base, warnings, categories, notes)
 
 
 def _adjective_result(
-    genus, epithet, epithet_l, etype, warnings, notes, categories,
+    base, genus, epithet, epithet_l, etype, warnings, notes, categories,
     gender_override, adjective_formation,
 ) -> ValidationResult:
     formations = (
@@ -408,22 +491,32 @@ def _adjective_result(
     }
 
     if gr.gender is None:
-        return ValidationResult(
-            genus=genus, epithet=epithet, etymology_type=etype,
-            grammatical_category=GrammaticalCategory.ADJECTIVE.value,
-            gender=gr, expected_ending=None, compliant=None,
-            warnings=warnings + [gr.reason], notes=notes, needs_review=True,
+        return base(
+            category=GrammaticalCategory.ADJECTIVE.value, gender=gr,
+            expected=None, warnings=warnings + [gr.reason], notes=notes,
+            agreement=None, evidence_verified=False,
         )
 
     if ambiguous and not any(matched_by.values()):
         # Nothing adjectival about the spelling: fall through to the
         # non-adjectival analysis, which is a needs-review, not a ✓.
-        return _appositive_result(genus, epithet, etype, warnings, categories, notes)
+        return _appositive_result(base, warnings, categories, notes)
+
+    # A gender premise is only usable when the tool has verified it (LPSN
+    # lookup) or the user declared it. An ending inference is a proposal.
+    premise_ok = gr.verified or gr.mode == "override"
+    if not premise_ok:
+        warnings.append(
+            f"genus-gender premise is not verified: {gr.reason}. The form "
+            "below is the one this gender would require; it is not a compliance "
+            "verdict."
+        )
 
     gender_key = gr.gender.value
     for formation in formations:
         if gender_key in matched_by[formation]:
             expected = tables[formation][gender_key]
+            rule_ok = formation_verified(formation)
             notes.append(
                 f"adjective agrees with {gender_key} genus "
                 f"(formation '{formation}', ending -{expected})"
@@ -433,28 +526,36 @@ def _adjective_result(
                     "place epithet formed with a non -ensis paradigm "
                     "(see rules.json place_adjective_formations)"
                 )
-            return ValidationResult(
-                genus=genus, epithet=epithet, etymology_type=etype,
-                grammatical_category=GrammaticalCategory.ADJECTIVE.value,
-                gender=gr, expected_ending=expected, compliant=True,
-                warnings=warnings, notes=notes,
+            if not rule_ok:
+                warnings.append(
+                    f"formation '{formation}' is flagged unverified in "
+                    "rules.json (epithet_adjective_verified): the ending is a "
+                    "proposal, so agreement is reported without a compliance "
+                    "verdict"
+                )
+            return base(
+                category=GrammaticalCategory.ADJECTIVE.value, gender=gr,
+                expected=expected, warnings=warnings, notes=notes,
+                agreement=True, evidence_verified=premise_ok and rule_ok,
             )
 
     matched_genders = sorted({g for gs in matched_by.values() for g in gs})
     if matched_genders:
         # Positive evidence of a gender disagreement (e.g. a neuter genus with a
-        # masculine/feminine -ensis form) — this is a real violation.
+        # masculine/feminine -ensis form) — a real violation, but only when the
+        # premise and the formation rule are both verified.
         expected = tables[formations[0]].get(gender_key)
+        contributing = [f for f, gs in matched_by.items() if gs]
+        rules_ok = all(formation_verified(f) for f in contributing)
         warnings.append(
             f"epithet ends like the {'/'.join(matched_genders)} form(s) of "
             f"{sorted(tables)}, but genus {genus} is {gender_key} "
             f"(expected -{expected})"
         )
-        return ValidationResult(
-            genus=genus, epithet=epithet, etymology_type=etype,
-            grammatical_category=GrammaticalCategory.ADJECTIVE.value,
-            gender=gr, expected_ending=expected, compliant=False,
-            warnings=warnings, notes=notes,
+        return base(
+            category=GrammaticalCategory.ADJECTIVE.value, gender=gr,
+            expected=expected, warnings=warnings, notes=notes,
+            agreement=False, evidence_verified=premise_ok and rules_ok,
         )
 
     # No paradigm matches at all. Declaring the epithet an adjective here would
@@ -469,19 +570,17 @@ def _adjective_result(
         )
         + " — refusing to classify it (expert review)"
     )
-    return ValidationResult(
-        genus=genus, epithet=epithet, etymology_type=etype,
-        grammatical_category=None, gender=gr, expected_ending=expected,
-        compliant=None, warnings=warnings,
+    return base(
+        category=None, gender=gr, expected=expected, warnings=warnings,
         notes=notes + ["unanalysable epithet: neither adjective nor attested "
                        "indeclinable form"],
-        needs_review=True,
+        agreement=None, evidence_verified=False,
     )
 
 
 def _indeclinable_result(
-    genus, epithet, etype, kind, verified, example,
-    warnings, notes, gender_override, categories,
+    base, genus, epithet, etype, kind, verified, example,
+    warnings, notes, gender_override,
 ) -> ValidationResult:
     """Attested participle / common-gender adjective / genitive noun (M2)."""
     category = (
@@ -497,35 +596,26 @@ def _indeclinable_result(
     if not verified:
         warnings.append(
             f"anchor for '{epithet}' is flagged unverified in rules.json "
-            "(epithet_indeclinable) — needs M0 sign-off"
+            "(epithet_indeclinable) — needs expert sign-off"
         )
-    return ValidationResult(
-        genus=genus, epithet=epithet, etymology_type=etype,
-        grammatical_category=category, gender=gr, expected_ending=None,
-        compliant=True if verified else None, warnings=warnings, notes=notes,
-        needs_review=not verified,
+    return base(
+        category=category, gender=gr, expected=None,
+        warnings=warnings, notes=notes,
+        agreement=True, evidence_verified=verified,
     )
 
 
 def _person_genitive_result(
-    genus, epithet, epithet_l, etype, person_gender, warnings, notes
+    base, epithet_l, etype, person_gender, warnings, notes
 ) -> ValidationResult:
     category = GrammaticalCategory.GENITIVE.value
 
-    def result(compliant, *, review=False, extra_notes=(), expected=None):
-        return ValidationResult(
-            genus=genus, epithet=epithet, etymology_type=etype,
-            grammatical_category=category, gender=None,
-            expected_ending=expected, compliant=compliant, warnings=warnings,
-            notes=notes + list(extra_notes), needs_review=review,
+    def result(agreement, *, evidence=True, expected=None, extra_notes=()):
+        return base(
+            category=category, gender=None, expected=expected,
+            warnings=warnings, notes=notes + list(extra_notes),
+            agreement=agreement, evidence_verified=evidence,
         )
-
-    if person_gender is None:
-        warnings.append(
-            "person_gender of the honoured person (male/female) is required "
-            "to validate genitive formation"
-        )
-        return result(None, review=True)
 
     endings = person_genitive_endings()
     matches = [e for e in endings if epithet_l.endswith(e)]
@@ -535,7 +625,7 @@ def _person_genitive_result(
             "declension-paradigm table; verify the formation against the "
             "etymology"
         )
-        return result(None, review=True)
+        return result(None, evidence=False)
 
     lexicon = data.person_genitive()["surnames"]
     tolerance = set(
@@ -545,6 +635,9 @@ def _person_genitive_result(
     )
 
     # (1) the spelling matches an ATTESTED surname + its attested paradigm
+    # The attested paradigm decides the ending, so an attested surname can be
+    # validated without asking for the honoured person's gender (requesting it
+    # was a spurious input requirement: the value never entered the ruling).
     for ending in matches:
         for surname in split_ending(epithet_l, ending):
             entry = lexicon.get(surname)
@@ -558,7 +651,7 @@ def _person_genitive_result(
                     f"'{form.paradigm}'"
                 )
                 notes.append(form.reason)
-                return result(True, expected=ending)
+                return result(True, evidence=form.verified, expected=ending)
 
     # (2) an attested surname carried by a DIFFERENT ending → real violation
     for surname, entry in sorted(lexicon.items()):
@@ -581,18 +674,25 @@ def _person_genitive_result(
             + (f"; {note}" if note else "") + "). "
             "NOTE: the genus gender is irrelevant for genitive nouns."
         )
-        return result(False, expected=form.ending)
+        return result(False, evidence=form.verified, expected=form.ending)
 
     # (3) unattested surname: a proposal from the default rules, never a ✓
     matched = max(matches, key=len)
     # the plain strip (not the vowel-coalescence recovery of step 1, which only
     # makes sense for an attested surname)
-    surname = min(split_ending(epithet_l, matched), key=len)
+    candidates = split_ending(epithet_l, matched)
+    if not candidates:
+        warnings.append(
+            f"epithet '{epithet_l}' consists only of the candidate ending "
+            f"-{matched}; there is no surname to analyse"
+        )
+        return result(None, evidence=False)
+    surname = min(candidates, key=len)
     try:
         form = person_genitive_form(surname, person_gender)
     except (GenitiveCellUnavailable, ValueError) as exc:
         warnings.append(str(exc))
-        return result(None, review=True)
+        return result(None, evidence=False)
 
     expected = form.ending
     notes.append(
@@ -604,14 +704,22 @@ def _person_genitive_result(
             f"ending -{expected} comes from an UNVERIFIED cell ({form.reason}); "
             "compliance is not asserted"
         )
-        return result(None, review=True, expected=expected)
+        return result(True, evidence=False, expected=expected)
     if {expected, matched} == tolerance:
+        # The pair cannot be refuted, but it is also not attested: the honest
+        # answer is "no verdict", never True. This branch used to return
+        # compliant=True and the whole exception was called a benchmark
+        # tolerance; a tolerance may shape a score, not a nomenclatural ruling.
         warnings.append(
-            f"accepted only as the documented -{matched}/-{expected} orthographic "
-            "variant (person_genitive.json variant_tolerance): neither form is "
-            "attested for this surname, so the pair cannot be refuted"
+            f"the spelling uses -{matched} where the proposed paradigm gives "
+            f"-{expected}; this is the documented -i/-ii variant pair, but "
+            "neither form is attested for this surname, so compliance is not "
+            "asserted"
         )
-        return result(True, expected=expected)
+        return result(None, evidence=False, expected=expected, extra_notes=[
+            "accepted only as an unrefuted orthographic variant; expert review "
+            "required before the name is treated as compliant"
+        ])
     warnings.append(
         f"genitive ending -{matched} does not match the proposed ending "
         f"-{expected} of the '{form.paradigm}' latinization for {person_gender} "
@@ -619,21 +727,19 @@ def _person_genitive_result(
         "genitive nouns."
     )
     return result(
-        None, review=True, expected=expected, extra_notes=[
+        None, evidence=False, expected=expected, extra_notes=[
             "surname latinization is unverified, so the mismatch is reported as "
             "needs_review rather than as a violation"
         ]
     )
 
 
-def _invariant_result(
-    genus, epithet, etype, invariant, warnings, notes
-) -> ValidationResult:
+def _invariant_result(base, invariant, warnings, notes) -> ValidationResult:
     """An epithet carrying an invariant ending (rules.json epithet_invariant).
 
     '-cola' ('inhabitant of …') is indeclinable, so no gender agreement
     applies. The rule is shipped unverified, so the verdict is needs_review
-    until an LPSN instance signs it off.
+    until an expert signs it off.
     """
     notes.append(
         f"epithet carries the invariant ending -{invariant['ending']}: "
@@ -643,18 +749,16 @@ def _invariant_result(
     if not verified:
         warnings.append(
             f"invariant-ending rule '-{invariant['ending']}' is flagged "
-            "unverified in rules.json (epithet_invariant) — needs M0 sign-off"
+            "unverified in rules.json (epithet_invariant) — needs expert sign-off"
         )
-    return ValidationResult(
-        genus=genus, epithet=epithet, etymology_type=etype,
-        grammatical_category=invariant.get("category", "appositive"),
-        gender=None, expected_ending=None,
-        compliant=True if verified else None,
-        warnings=warnings, notes=notes, needs_review=not verified,
+    return base(
+        category=invariant.get("category", "appositive"),
+        gender=None, expected=None, warnings=warnings, notes=notes,
+        agreement=True, evidence_verified=verified,
     )
 
 
-def _appositive_result(genus, epithet, etype, warnings, categories, notes) -> ValidationResult:
+def _appositive_result(base, warnings, categories, notes) -> ValidationResult:
     """Invariant / non-adjectival fallback: needs review, never an implied ✓.
 
     Being "not an adjective" is not evidence of being a noun in apposition
@@ -670,18 +774,12 @@ def _appositive_result(genus, epithet, etype, warnings, categories, notes) -> Va
         + (f" (prohibited pattern '{rule['id']}': {rule.get('source')})"
            if rule else "")
     )
-    return ValidationResult(
-        genus=genus,
-        epithet=epithet,
-        etymology_type=etype,
-        grammatical_category=GrammaticalCategory.APPOSITIVE.value,
-        gender=None,
-        expected_ending=None,
-        compliant=None,
-        warnings=warnings,
+    return base(
+        category=GrammaticalCategory.APPOSITIVE.value,
+        gender=None, expected=None, warnings=warnings,
         notes=notes + [
             "noun in apposition / invariant form: no gender agreement applies; "
             "only orthography is checkable"
         ],
-        needs_review=True,
+        agreement=None, evidence_verified=False,
     )

@@ -1,9 +1,10 @@
 """prokname — prokaryotic nomenclature assistant (ICNP / SeqCode).
 
 Implements the deterministic core of the engine:
-three-way grammatical-category engine, dual-mode genus-gender determination,
-dual-code routing, and a two-tier (exact-authority + local near-match) dedup
-orchestration scaffold.
+four-category grammatical engine (true adjective, participle / common-gender
+adjective, genitive noun, noun in apposition), dual-mode genus-gender
+determination, dual-code routing, and a two-stage de-duplication layer
+(authority sources + local near-match scan).
 
 Version handling
 ----------------------------------
@@ -44,7 +45,7 @@ from __future__ import annotations
 # tests/test_version_consistency.py checks the mirrors that cannot. Keep it a
 # plain string assignment — the resolver below rebinds `__version__` through
 # tuple unpacking, which their regex does not match.
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 #: Explicit copy of what *this source tree* declares. Never rebound.
 SOURCE_VERSION: str = __version__

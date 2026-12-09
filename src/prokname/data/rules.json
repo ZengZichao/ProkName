@@ -1,6 +1,6 @@
 {
-  "version": "0.2.0-m0",
-  "status": "M0 draft: only cells verified against real LPSN names or the ICNP orthography appendix are populated as verified. Anything flagged verified:false is a documented PROPOSAL — the engine must never assert compliance from it.",
+  "version": "0.2.0-draft",
+  "status": "draft: only cells verified against real LPSN names or the ICNP orthography appendix are populated as verified. Anything flagged verified:false is a documented PROPOSAL — the engine must never assert compliance from it.",
   "rank_suffix": {
     "phylum": "ota",
     "class": "ia",
@@ -16,57 +16,78 @@
     "subspecies": null
   },
   "rank_suffix_policy": {
-    "_note": "The suffix table above separates mandatory ICNP terminations from terminations borrowed from the botanical code for intermediate ranks. The strength is explicit. The engine only asserts compliance for a suprageneric name whose stem is verified AND whose name is attested in data/type_genus_stems.json ('attested_higher_rank_names').",
+    "_note": "The suffix table above separates mandatory ICNP terminations from optional suggestive endings. Each entry records the rule it rests on, whether that citation was checked, and what the resulting verdict may be. A suprageneric name is asserted only when its genitive stem is verified AND its suffix rule is verified AND its citation has been checked; the name does not have to have been published before for a formation verdict (attestation is reported separately as attestation_status).",
     "phylum": {
-      "strength": "recommended_by_seqcode",
-      "mandatory_under": "SeqCode recommendation (phyla should end in -ota); ICNP 2022 list of suprageneric terminations",
+      "strength": "mandatory_icnp",
+      "mandatory_under": "ICNP Rule 8 (phylum names regulated under the Code since 2021): -ota added to the stem of the type-genus name",
       "verified": true,
-      "source": "seqcode-documentation/guide/curation.md:161-164 (local snapshot)"
+      "rule_citation_verified": true,
+      "rule_citation": "ICNP Rule 8, as summarised in the LPSN nomenclature glossary section 'Names of phyla' (lpsn.dsmz.de/text/glossary, read 2026-12-09); SeqCode Rule 15 and Table 1 give the same suffix",
+      "source": "LPSN glossary 'Names of phyla'; SeqCode v1.2.0 Rule 15 + Table 1"
     },
     "class": {
-      "strength": "recommended_by_seqcode",
-      "mandatory_under": "SeqCode recommendation (classes should end in -ia); conserved historical class names are listed in conserved_names",
+      "strength": "mandatory_icnp",
+      "mandatory_under": "ICNP Rule 8: -ia added to the stem of the type genus of the type order; class names validly published before 2012 are exempt (2022 ICSP decision)",
       "verified": true,
-      "source": "seqcode-documentation/guide/curation.md:161-164 (local snapshot)"
+      "rule_citation_verified": true,
+      "rule_citation": "ICNP Rule 8 (LPSN glossary section 'Names of classes', read 2026-12-09)",
+      "source": "LPSN glossary 'Names of classes'; conserved historical class names are listed in conserved_names"
+    },
+    "subclass": {
+      "strength": "mandatory_icnp",
+      "mandatory_under": "ICNP Rule 8: -idae added to the stem of the type genus of the type order",
+      "verified": true,
+      "rule_citation_verified": true,
+      "rule_citation": "ICNP Rule 8 (LPSN glossary section 'Names of subclasses', read 2026-12-09)",
+      "source": "LPSN glossary 'Names of subclasses'"
     },
     "order": {
       "strength": "mandatory_icnp",
-      "mandatory_under": "ICNP: order names are formed from the stem of the type-genus name + -ales",
+      "mandatory_under": "ICNP Rule 9: -ales added to the stem of the type-genus name",
       "verified": true,
-      "source": "ICNP suprageneric rules; rule number not re-verified locally (rule_citation_status in type_genus_stems.json)",
-      "rule_citation_status": "verified: false"
+      "rule_citation_verified": true,
+      "rule_citation": "ICNP Rule 9 (LPSN glossary section 'Names of orders', read 2026-12-09); SeqCode Rule 15 and Table 1 give the same suffix",
+      "source": "LPSN glossary 'Names of orders'; SeqCode v1.2.0 Rule 15 + Table 1"
+    },
+    "suborder": {
+      "strength": "mandatory_icnp",
+      "mandatory_under": "ICNP Rule 9: -ineae added to the stem of the type-genus name",
+      "verified": true,
+      "rule_citation_verified": true,
+      "rule_citation": "ICNP Rule 9 (LPSN glossary section 'Names of suborders', read 2026-12-09)",
+      "source": "LPSN glossary 'Names of suborders'"
     },
     "family": {
       "strength": "mandatory_icnp",
-      "mandatory_under": "ICNP: family names are formed from the stem of the type-genus name + -aceae",
+      "mandatory_under": "ICNP Rule 9: -aceae added to the stem of the type-genus name; Judicial Opinion 15 makes Escherichia the type genus of Enterobacteriaceae",
       "verified": true,
-      "source": "ICNP suprageneric rules; rule number not re-verified locally (rule_citation_status in type_genus_stems.json)",
-      "rule_citation_status": "verified: false"
-    },
-    "subclass": {
-      "strength": "adopted_botanical_code_convention",
-      "mandatory_under": "not mandatory under ICNP; adopted from the botanical code for intermediate ranks",
-      "verified": false
-    },
-    "suborder": {
-      "strength": "adopted_botanical_code_convention",
-      "mandatory_under": "not mandatory under ICNP; adopted from the botanical code for intermediate ranks",
-      "verified": false
+      "rule_citation_verified": true,
+      "rule_citation": "ICNP Rule 9 (LPSN glossary section 'Names of families', read 2026-12-09); SeqCode Rule 15 and Table 1 give the same suffix",
+      "source": "LPSN glossary 'Names of families'; SeqCode v1.2.0 Rule 15 + Table 1"
     },
     "subfamily": {
-      "strength": "adopted_botanical_code_convention",
-      "mandatory_under": "not mandatory under ICNP; adopted from the botanical code for intermediate ranks",
-      "verified": false
+      "strength": "mandatory_icnp",
+      "mandatory_under": "ICNP Rule 9: -oideae added to the stem of the type-genus name",
+      "verified": true,
+      "rule_citation_verified": true,
+      "rule_citation": "ICNP Rule 9 (LPSN glossary section 'Names of subfamilies', read 2026-12-09)",
+      "source": "LPSN glossary 'Names of subfamilies'"
     },
     "tribe": {
-      "strength": "adopted_botanical_code_convention",
-      "mandatory_under": "not mandatory under ICNP; adopted from the botanical code for intermediate ranks",
-      "verified": false
+      "strength": "mandatory_icnp",
+      "mandatory_under": "ICNP Rule 9: -eae added to the stem of the type-genus name; the rank is falling into disuse",
+      "verified": true,
+      "rule_citation_verified": true,
+      "rule_citation": "ICNP Rule 9 (LPSN glossary section 'Names of tribes', read 2026-12-09)",
+      "source": "LPSN glossary 'Names of tribes'"
     },
     "subtribe": {
-      "strength": "adopted_botanical_code_convention",
-      "mandatory_under": "not mandatory under ICNP; adopted from the botanical code for intermediate ranks",
-      "verified": false
+      "strength": "removed_rank",
+      "mandatory_under": "The 2022 Revision of the ICNP removed the category of subtribe; -inae was its Rule 9 termination",
+      "verified": true,
+      "rule_citation_verified": true,
+      "rule_citation": "ICNP Rule 9 as it stood before the 2022 Revision (LPSN glossary section 'Names of subtribes', read 2026-12-09)",
+      "source": "LPSN glossary 'Names of subtribes' — the rank no longer exists, so no formation verdict is issued"
     },
     "genus": { "strength": "no_mandatory_suffix", "verified": true },
     "species": { "strength": "no_mandatory_suffix", "verified": true },
@@ -123,7 +144,7 @@
     "Aquificae"
   ],
   "conserved_names_detail": {
-    "_note": "Conserved / protected / transitional suprageneric names the suffix rules must not be applied to. Only entries verified:true are treated as sourced; the rest await M0 sign-off against the ICNP lists (the code text itself is not in this repository).",
+    "_note": "Conserved / protected / transitional suprageneric names the suffix rules must not be applied to. Only entries verified:true are treated as sourced; the rest await expert sign-off against the ICNP lists (the code text itself is not in this repository).",
     "Bacilli": { "rank": "class", "kind": "protected", "verified": true, "source": "ICNP list of protected names; LPSN lists Bacilli as the class of Bacillaceae" },
     "Clostridia": { "rank": "class", "kind": "regular_elided_ia", "verified": true, "source": "LPSN — stem 'clostridi' + -ia with vowel coalescence, NOT an exception" },
     "Methanobacteria": { "rank": "class", "kind": "regular_elided_ia", "verified": true, "source": "LPSN — stem 'methanobacteri' + -ia with vowel coalescence" },
@@ -141,6 +162,17 @@
     "Thermotogae": { "rank": "phylum", "kind": "botanical_style_ae", "verified": false, "source": "-ae style phylum name; kind/authority not re-verified locally" },
     "Aquificae": { "rank": "phylum", "kind": "botanical_style_ae", "verified": false, "source": "-ae style phylum name; kind/authority not re-verified locally" }
   },
+  "epithet_adjective_verified": {
+    "_note": "Per-formation verification status, consumed by engine/validate.py::formation_verified(). A formation is verified only when at least one real LPSN instance was inspected for it; the container-level flag on place_adjective_formations does NOT upgrade an unverified child.",
+    "place": { "verified": true, "source": "Klebsiella michiganensis / Rhizobium mongolense; LPSN epithets inspected" },
+    "second_declension": { "verified": true, "source": "Bacillus subtilis-type -us/-a/-um epithets; LPSN" },
+    "third_declension": { "verified": true, "source": "Bacillus subtilis, Vibrio vulgaris, Xanthomonas campestris; LPSN" },
+    "loving": { "verified": true, "source": "Thermus thermophilus; LPSN" },
+    "nourishing": { "verified": true, "source": "Streptomyces autotrophicus / Pseudonocardia autotrophica; LPSN" },
+    "origin_icus": { "verified": true, "source": "Thermus aquaticus, Lactobacillus helveticus; LPSN" },
+    "origin_inus": { "verified": false, "source": "-inus/-a/-um provenance adjectives: no LPSN instance inspected for this repository" },
+    "resembling_eus": { "verified": false, "source": "-eus/-ea/-eum 'resembling' adjectives: no prokaryotic instance inspected" }
+  },
   "epithet_adjective": {
     "place": { "m": "ensis", "f": "ensis", "n": "ense" },
     "second_declension": { "m": "us", "f": "a", "n": "um" },
@@ -152,7 +184,7 @@
     "resembling_eus": { "m": "eus", "f": "ea", "n": "eum" }
   },
   "epithet_adjective_notes": {
-    "nourishing": "Paradigm anchored to real LPSN names (Streptomyces autotrophicus m / Pseudonocardia autotrophica f). A bare '-trophus/-tropha/-trophum' paradigm, if sanctioned by the ICNP orthography appendix, is an M0 sign-off item — not guessable from memory.",
+    "nourishing": "Paradigm anchored to real LPSN names (Streptomyces autotrophicus m / Pseudonocardia autotrophica f). A bare '-trophus/-tropha/-trophum' paradigm, if sanctioned by the ICNP orthography appendix, is an expert-sign-off item — not guessable from memory.",
     "third_declension_examples": ["Bacillus subtilis (m)", "Vibrio vulgaris (m)", "Xanthomonas campestris (f)", "Rhodopseudomonas palustris (f)"],
     "third_declension_removed_examples": "'Clostridium tertium' is not a noun-in-apposition example: -ium/-um is 2nd-declension neuter, and classifying it as one only appeared to pass because an unanalysable ending was mistaken for a noun in apposition.",
     "third_declension_caveat": "Many -is epithets are common-gender (they do not switch to -e in the neuter), e.g. Mycobacterium tuberculosis — those are handled through epithet_indeclinable, never by forcing -e.",
@@ -160,9 +192,9 @@
     "origin_icus_examples": ["Thermus aquaticus (m, place)", "Lactobacillus helveticus (m, place, 'of Zurich')"],
     "origin_icus_verified": true,
     "origin_inus_verified": false,
-    "origin_inus_note": "-inus/-a/-um provenance adjectives are attested in classical toponymics, but no LPSN instance was inspected for this repository — M0 sign-off item.",
+    "origin_inus_note": "-inus/-a/-um provenance adjectives are attested in classical toponymics, but no LPSN instance was inspected for this repository — expert-sign-off item.",
     "resembling_eus_verified": false,
-    "resembling_eus_note": "-eus/-ea/-eion Greek 'resembling' adjectives: no prokaryotic instance inspected — M0 sign-off item."
+    "resembling_eus_note": "-eus/-ea/-eion Greek 'resembling' adjectives: no prokaryotic instance inspected — expert-sign-off item."
   },
   "place_adjective_formations": {
     "_note": "M2: a place epithet is not restricted to the -ensis/-ense family. validate_agreement() tries these formations in order and returns True for the first whose GENDER-FORM matches; a match on another gender's form is positive evidence of disagreement (False); no match at all is a needs-review, never a guessed False.",
@@ -194,7 +226,7 @@
       "category": "appositive",
       "indeclinable": true,
       "verified": false,
-      "source": "compound in -cola ('inhabitant of …') is indeclinable in Latin apart from the vocative; no LPSN instance was inspected for this repository — M0 sign-off item",
+      "source": "compound in -cola ('inhabitant of …') is indeclinable in Latin apart from the vocative; no LPSN instance was inspected for this repository — expert-sign-off item",
       "note": "Consumed by engine/validate.py and engine/generate.py — an epithet ending in -cola is never declined for the genus gender, but because the rule is unverified the verdict is needs_review (compliant=None), never a silent ✓."
     }
   },

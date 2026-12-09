@@ -38,11 +38,13 @@ VALIDATE_CASES = [
     {"genus": "Lactobacillus", "epithet": "werkmanii", "etymology_type": "person",
      "person_gender": "male", "expect": True},
     # -i / -ii variant tolerance — reachable only now that 'i' is a
-    # populated ending; the attested form still wins over the tolerance
+    # populated ending; the attested form still wins over the tolerance, and
+    # the tolerance itself can no longer produce a compliance verdict for an
+    # unattested surname (it is "cannot refute", not "verified").
     {"genus": "Borrelia", "epithet": "burgdorferii", "etymology_type": "person",
      "person_gender": "male", "expect": False},
     {"genus": "Escherichia", "epithet": "smithi", "etymology_type": "person",
-     "person_gender": "male", "expect": True},
+     "person_gender": "male", "expect": None},
     {"genus": "Escherichia", "epithet": "smithiae", "etymology_type": "person",
      "person_gender": "female", "expect": None},
     # place adjectives

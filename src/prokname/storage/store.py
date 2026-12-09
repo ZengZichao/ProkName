@@ -35,7 +35,9 @@ CSV_READ_HINT = (
 # reader can see which authority query a verdict came from and when it ran.
 CSV_FIELDS = [
     "name", "epithet", "rank", "grammatical_category", "gender",
-    "compliant", "score", "notes",
+    "compliant", "needs_review", "agreement", "evidence_verified",
+    "orthography_ok", "formation_verdict", "attestation_status",
+    "derivation", "asset_fingerprint", "score", "notes",
     "check_verdict", "check_query", "checked_at",
 ]
 
@@ -288,6 +290,16 @@ class ProjectStore:
                 "grammatical_category": c.grammatical_category or "",
                 "gender": c.gender or "",
                 "compliant": c.compliant if c.compliant is not None else "review",
+                "needs_review": c.needs_review,
+                "agreement": "" if c.agreement is None else c.agreement,
+                "evidence_verified": c.evidence_verified,
+                "orthography_ok": c.orthography_ok,
+                "formation_verdict": (
+                    "" if c.formation_verdict is None else c.formation_verdict
+                ),
+                "attestation_status": c.attestation_status or "",
+                "derivation": c.derivation,
+                "asset_fingerprint": c.asset_fingerprint or "",
                 "score": c.score,
                 "notes": c.notes,
                 "check_verdict": c.check_verdict or "",
@@ -316,10 +328,10 @@ class ProjectStore:
             f"- **Target code:** {project.target_code or 'unspecified'}",
             f"- **Candidates:** {len(project.candidates)}",
             "",
-            "| Name | Category | Gender | Compliant | Score "
-            "| Check verdict | Check provenance (query @ time) | Notes |",
-            "|------|----------|--------|-----------|-------"
-            "|---------------|-------------------------------|-------|",
+            "| Name | Category | Gender | Compliant | Review "
+            "| Score | Check verdict | Check provenance (query @ time) | Notes |",
+            "|------|----------|--------|-----------|--------"
+            "|-------|---------------|-------------------------------|-------|",
         ]
         for c in project.candidates:
             comp = "✓" if c.compliant else "✗" if c.compliant is False else "?"
@@ -328,6 +340,7 @@ class ProjectStore:
                 c.grammatical_category or "-",
                 c.gender or "-",
                 comp,
+                "needed" if c.needs_review else "no",
                 str(c.score),
                 c.check_verdict or "-",
                 c.check_provenance or "-",

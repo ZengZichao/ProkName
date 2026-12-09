@@ -92,36 +92,47 @@ def naive_ending_baseline(cases: Sequence[ATestCase]) -> list[str]:
 
 def engine_predictions(cases: Sequence[ATestCase]) -> list[str]:
     """Get the engine's inference-mode predictions for a set of genera."""
-    return [pred for pred, _err in engine_predictions_with_errors(cases)]
+    return [row["label"] for row in engine_prediction_rows(cases)]
 
 
 def engine_predictions_with_errors(
     cases: Sequence[ATestCase],
 ) -> list[tuple[str, str | None]]:
-    """Engine inference-mode predictions, plus the error text where it crashed.
+    """Back-compatible (label, error) view of :func:`engine_prediction_rows`."""
+    return [(row["label"], row["error"]) for row in engine_prediction_rows(cases)]
 
-    Uses only the inference path (gender_endings.json heuristics), NOT the
-    lookup lexicon — because the A-inference set is disjoint from the lexicon
-    (holdout protocol).
 
-    Whatever the engine returns today is what gets scored: ``needs_review`` is
-    emitted whenever the engine refuses (``gender is None``), so the benchmark
-    never bakes in an expectation about the ending tables.  An engine
-    *exception* is also recorded as a refusal, but the error text travels
-    alongside it so a crash can never be mistaken for a legitimate abstention
-    (it is reported as ``engine_error_cases`` and fails the gates).
+def engine_prediction_rows(cases: Sequence[ATestCase]) -> list[dict]:
+    """One row per case with the FULL gender result, not just its label.
+
+    The old function kept `gender` and the literal string "needs_review" and
+    threw away `GenderResult.needs_review`. Because the A-inference set is
+    disjoint from the lexicon, every case there is an ending inference, so the
+    engine's own review flag was true for all of them while the report counted
+    a 1.7 % "needs_review rate". The flag, the verification state and the
+    undetermined state are three different facts and are returned separately.
     """
     from prokname.engine.gender import gender_of
 
-    out: list[tuple[str, str | None]] = []
+    rows: list[dict] = []
     for case in cases:
         try:
             gr = gender_of(case.genus)
         except Exception as exc:  # noqa: BLE001 — never mask a crash silently
-            out.append(("needs_review", f"{type(exc).__name__}: {exc}"))
+            rows.append({
+                "genus": case.genus, "label": "needs_review", "error":
+                f"{type(exc).__name__}: {exc}", "review_flag": True,
+                "gender_undetermined": True, "gender_verified": False,
+                "gender_mode": "error",
+            })
             continue
-        if gr.gender is not None:
-            out.append((gr.gender.value, None))
-        else:
-            out.append(("needs_review", None))
-    return out
+        rows.append({
+            "genus": case.genus,
+            "label": gr.gender.value if gr.gender is not None else "needs_review",
+            "error": None,
+            "review_flag": bool(gr.needs_review),
+            "gender_undetermined": gr.gender is None,
+            "gender_verified": bool(gr.verified),
+            "gender_mode": gr.mode,
+        })
+    return rows

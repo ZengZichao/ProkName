@@ -49,7 +49,7 @@ pip install -e ".[online]"       # optional: `prokname check --online` clients
 Verify the installation:
 
 ```bash
-prokname --version               # → prokname 0.1.0
+prokname --version               # → prokname 0.2.0
 prokname bench                   # must exit 0 (prints its own "passed n/n" line)
 pytest                           # everything this environment can collect
 pytest --collect-only            # total: its trailing "N tests collected" line
@@ -61,10 +61,10 @@ writes what `pytest --collect-only` actually collects, and CI's
 `--verify` step fails when the written figure stops matching. What the suite
 covers:
 
-- it collects 967 tests with `.[dev]` installed, and there
-  is no second tier any more: nothing in this package imports Qt, so nothing is
-  gated on a GUI extra. ProkName Studio's own suite is counted with Studio;
-- `tests/test_property.py` gates on `hypothesis` and
+- it collects 976 tests with `.[dev]` installed, and there
+  is no second layer any more: nothing in this package imports Qt, so nothing is
+  dependent on a GUI extra. ProkName Studio's own suite is counted with Studio;
+- `tests/test_property.py` requires `hypothesis` and
   `tests/test_taxonkit_crosscheck.py` (3 tests) is collected everywhere but
   *skipped* unless the `taxonkit` binary is on `PATH` — the shipped CI images
   do not install it, so that cross-check never runs in this project's CI.
@@ -124,7 +124,7 @@ Compliance is asserted only for attested surnames whose paradigm is
 inferred at all (typically vowel-final and unattested) raises
 `GenitiveCellUnavailable` rather than being guessed. Filling the remaining
 `verified: false` paradigms from the ICNP orthography appendix and LPSN is an
-open M0 expert item — see [Known limitations](#10-known-limitations).
+open item that needs expert sign-off — see [Known limitations](#10-known-limitations).
 
 **Higher ranks are built on the genitive stem of the type genus.** The
 code-mandated suffixes (`family → -aceae`, `order → -ales`, `class → -ia`,
@@ -191,19 +191,21 @@ prokname gen --stem Wukong --type feature --rank genus --genus-suffix monas
 
 > Two caveats on the higher-rank block above. (1) A **conserved** name is not
 > "fixed" by the rule: `--stem Bacillus --rank class` returns `Bacilli` with a
-> `conserved name` warning, not the regular formation `Bacillia`. (2) Which
-> code mandates which suffix is *not* uniform across the table: `rules.json`
-> flags `-aceae`/`-ales` as mandatory ICNP terminations but `-idae`,
-> `-ineae`, `-oideae`, `-eae`, `-inae` as adopted botanical-code conventions
-> (subrank output comes back `compliant=None`), and `phylum → -ota` /
-> `class → -ia` as SeqCode recommendations. Those attributions still need
-> expert adjudication — see [Known limitations](#10-known-limitations).
+> `conserved name` warning, not the regular formation `Bacillia`. (2) Each
+> suffix carries its own rule in `rules.json` (`rank_suffix_policy`):
+> `phylum`/`class`/`subclass` are ICNP Rule 8 terminations, and
+> `order`/`suborder`/`family`/`subfamily`/`tribe`/`subtribe` are ICNP Rule 9
+> terminations (LPSN nomenclature glossary, read 2026-12-09). The subtribe rank
+> was removed by the 2022 Revision and therefore receives no formation verdict;
+> every other rank above genus can be asserted once its type-genus stem is
+> attested. The corresponding ICNP article number is recorded with the rule, so
+> the basis is checkable rather than asserted.
 
 Options:
 
 | Option | Values | Notes |
 |---|---|---|
-| `--stem` | text (any script; transliterated) | required; latinized before use (German ü→ue/ä→ae/ö→oe/ß→ss, Nordic ø→oe/å→aa, æ→ae, þ→th, ł→l, …; hyphens removed; final table pending M0 expert sign-off) |
+| `--stem` | text (any script; transliterated) | required; latinized before use (German ü→ue/ä→ae/ö→oe/ß→ss, Nordic ø→oe/å→aa, æ→ae, þ→th, ł→l, …; hyphens removed; final table pending expert sign-off) |
 | `--type` | `place` \| `person` \| `thing` \| `feature` | default `feature` |
 | `--rank` | `phylum` `class` `subclass` `order` `suborder` `family` `subfamily` `tribe` `subtribe` `genus` `species` `subspecies` | default `species` |
 | `--genus` | genus name or full binomial | required for species/subspecies; for subspecies a binomial (`"Bacillus subtilis"`) is accepted |
@@ -221,7 +223,7 @@ silently dropped.
 
 ### `prokname check`
 
-Two-tier deduplication: authority status + local near-match (parahomonym) scan.
+Two-stage deduplication: authority status + local near-match (parahomonym) scan.
 
 ```bash
 # "Wukomonas" is an illustrative, synthetic genus (it is tagged
@@ -231,7 +233,7 @@ prokname check "Wukomonas beijingensis" --json
 prokname check "Escherichia colii" --max-distance 1   # tighten the scan
 prokname check "Wukomonas beijingense" --near-match-mode stem   # stem-level caliber (v2)
 prokname check "Some name" --no-near-match            # authorities only
-prokname check "Some name" --online                   # query authority APIs (needs credentials, M0-gated)
+prokname check "Some name" --online                   # query authority APIs (needs credentials; requires expert review)
 ```
 
 Behaviour you can rely on:
@@ -269,13 +271,14 @@ Behaviour you can rely on:
 Five-state verdicts: `conflict`, `parahomonym_warning`, `verify_warning`,
 `blocked`, `no_clear_conflict`. Until BOTH authorities can answer negatively — a
 miss in the SeqCode snapshot is itself a hard block, and LPSN needs credentials
-and must be reachable (an M0/M2 item) — only `conflict`, `blocked` and the
+and must be reachable (pending expert review) — only `conflict`, `blocked` and the
 near-match warnings are reachable in practice — see the FAQ.
 
 ### `prokname route`
 
-Route between the ICNP and the SeqCode; outputs viable paths with trade-offs,
-never a forced single pick.
+Route between the ICNP and the SeqCode; outputs eligible paths with trade-offs
+and, separately, conflict guidance for an already-occupied name; never a forced
+single pick.
 
 ```bash
 prokname route --source MAG --icnp-occupied no
@@ -358,7 +361,7 @@ Notes:
 ```bash
 prokname bench            # built-in engine regression seed (51 real-name anchored cases: 29 validate + 14 generate + 8 gender)
 prokname bench --full     # A/B1/B2/C/D benchmark suites with baselines and bootstrap CIs
-prokname holdout          # CI gate: A-INFERENCE subset ∩ published lexicon must be empty
+prokname holdout          # CI check: A-INFERENCE subset ∩ published lexicon must be empty
 ```
 
 `prokname holdout` enforces exactly one thing (`src/prokname/benchmark/holdout.py`):
@@ -375,11 +378,11 @@ baselines (A), agreement accuracy and false-negative rate (B1, target ≤ 1 %),
 generation exact-match and top-3 rates (B2), routing accuracy with the
 ICNP-preemption sub-class (D, target 100 %), and the C-set scaffold — which
 runs with `skip_gan=True`, i.e. only the prokname side is exercised; the
-two-sided comparison against `gan` has not been run. It is also a **CI gate**:
-a gate that is *violated* — the holdout check, or the D-set preemption sub-class
-missing 100 % — exits 1, while a gate the shipped seed cannot test (the B1
+two-sided comparison against `gan` has not been run. It is also a **CI check**:
+a target that is *violated* — the holdout check, or the D-set preemption sub-class
+missing 100 % — exits 1, while a target the shipped seed cannot test (the B1
 false-negative target) is reported as evidence debt and fails only under
-`--require-complete`, the milestone mode.
+`--require-complete`, the pre-submission mode.
 Every result also carries a refusal-aware accuracy (with its own bootstrap
 CI): an honest `needs_review` refusal on a truly unknown genus counts as
 **correct**, because refusing to guess is the designed behaviour. The bootstrap
@@ -401,7 +404,7 @@ LPSN credential status and offline data configuration (FR-10).
 ```bash
 prokname config                                        # show status
 prokname config --taxdump-dir ~/data/taxdump           # persist NCBI taxdump location
-prokname config --offline-snapshot ~/data/lpsn_export  # persist LPSN snapshot location (reserved: no adapter consumes it yet — M0)
+prokname config --offline-snapshot ~/data/lpsn_export  # persist LPSN snapshot location (reserved: no adapter consumes it yet)
 prokname config --clear                                # drop persisted paths
 prokname config --json
 ```
@@ -526,7 +529,7 @@ gr = gender_of("Somegenus", override=Gender.F)
 res = route("MAG", icnp_occupied=False)
 print([p.code for p in res.viable_paths])
 
-# 5. two-tier dedup check (offline; "Wukomonas" is a synthetic demo genus)
+# 5. two-stage dedup check (offline; "Wukomonas" is a synthetic demo genus)
 report = check_name("Wukomonas beijingensis")
 print(report.verdict, [s.status for s in report.sources])
 ```
@@ -543,24 +546,24 @@ The shipped seed benchmark (v0.1, expanded 2026-09-04) covers:
 
 | Suite | Cases | Metric | Seed result |
 |---|---|---|---|
-| A — gender determination | 74 (15 lookup against the published lexicon + 59 inference) | lookup coverage; inference macro-F1/accuracy vs majority-class & naive-ending baselines; refusal-aware accuracy | refusal-aware accuracy **1.00**; raw accuracy 0.98; needs_review rate 1.7 % |
-| B1 — agreement validation | 26, of which only **4 negative** (person 2, place 2, feature 0, thing 0) | accuracy; false-negative rate (target ≤ 1 %) | accuracy **1.00**, FNR **0.00** |
-| B2 — generation exact-match | 17 | exact-match / top-3 hit rate | **1.00 / 1.00** |
+| A — gender determination | 74 (15 lookup against the published lexicon + 59 inference) | lookup coverage; inference macro-F1/accuracy vs majority-class & naive-ending baselines; refusal-aware accuracy | refusal-aware accuracy **1.00** (59/59); raw accuracy 0.98 (58/59); review-flag rate 100 %; gender-undetermined 1.7 % (1/59) |
+| B1 — agreement validation | 26, of which only **4 constructed negative** (person 2, place 2, feature 0, thing 0) | label-matching accuracy; verdict coverage; false-negative rate (target ≤ 1 %) | **21/26** label-matching verdicts (coverage 0.808); 21/21 issued verdicts correct; FNR **0.00** (0/4, one-sided 95 % upper bound 0.527) |
+| B2 — generation | 17 (9 published + 8 constructed) | top-1 accuracy; top-3 recall (published group) | **1.00 / 1.00** (9/9); the 8 constructed cases are reported separately (8/8) |
 | C — GAN comparison | 5 stems × 3 reps | scaffold: coverage/feasibility vs GAN, CLI-isolated (GPL-3.0) | not executed — `bench --full` runs this suite with `skip_gan=True`; the two-sided comparison against `gan` has not been run |
-| D — dual-code routing | 11 (3 ICNP-preemption) | accuracy; preemption sub-class (target 100 %) | **1.00**, preemption **100 %** |
+| D — dual-code routing | 11 (3 ICNP-occupancy) | ordered path-pair accuracy; occupancy sub-class (target 100 %) | **1.00** (11/11); occupancy **3/3**, marked insufficient evidence for the 100 % target |
 
 Annotator provenance in these files takes exactly two values, `seed` and
 `curated-seed`; there is no third-party annotation and no inter-rater measure.
-Reproduce with `prokname bench --full --json > results.json`; the holdout gate
+Reproduce with `prokname bench --full --json > results.json`; the holdout check
 (`prokname holdout`) enforces that the **A-inference** subset stays disjoint
 from the published lexicon (the 15 lexicon genera in the A lookup subset
 overlap by design — see [`prokname holdout`](#prokname-bench--prokname-holdout)).
 All seed cases added in the 2026-09-04 expansion are labelled
-`curated-seed`; the explicit *pending M0 LPSN API batch verification* note is
+`curated-seed`; the explicit *pending LPSN API batch verification* note is
 carried per case in `a_set.json` (55 cases) and at file level
 (`_meta.expanded`) in the other suites — i.e. it is not attached to every case
 of every suite. The paper-grade expansion to LPSN-derived, holdout-controlled
-sets (≥ 1 920 cases) is the M1/M2 deliverable. Confidence intervals reported
+sets is a planned deliverable. Confidence intervals reported
 by `bench --full` are **bootstrap** intervals on the per-case correctness
 vector (an accuracy CI, not a macro-F1 CI) and degenerate to a point on
 all-hit samples; exact binomial bounds for the small samples are given in
@@ -572,15 +575,15 @@ all-hit samples; exact binomial bounds for the small samples are given in
 
 | Asset | Purpose | Status |
 |---|---|---|
-| `rules.json` | rank suffixes, adjective paradigms, type→category map | M0 draft, expert sign-off pending |
+| `rules.json` | rank suffixes, adjective paradigms, type→category map | versioned draft; each rule records whether its citation was checked |
 | `person_genitive.json` | latinisation-paradigm table + attested-surname lexicon + default rules | only attested/verified entries assert compliance; defaults are `needs_review`; 2 of the 5 paradigms (`first_declension_ia`, `third_declension_consonant`) are `verified: false`, as are all 4 `defaults` entries |
-| `genus_gender.json` | lookup lexicon (**58** curated genera: 23 f / 20 m / 15 n) | curated seed |
-| `type_genus_stems.json` | type-genus genitive stems + attested higher-rank names for suprageneric derivation | M0 draft; drives the `compliant=None` attestation gate |
+| `genus_gender.json` | lookup lexicon (**58** genera: 23 f / 20 m / 15 n) | every entry checked against its LPSN genus page on 2026-12-09 (URL and access date recorded) |
+| `type_genus_stems.json` | type-genus genitive stems + attested higher-rank names for suprageneric derivation | expert-review draft; drives the `attestation_status` field, separately from the formation verdict |
 | `gender_endings.json` | inference heuristics (morphemes → exceptions → generic endings) | heuristic, always `needs_review` |
 | `stems.json` | user-extensible stem library | illustrative seeds (not yet wired into the CLI) |
 | `corpus_seed.json` | near-match **demo** corpus: 16 names, `corpus_date` 2026-08-16 (LPSN ×12, synthetic-demo ×2, SeqCode Registry ×1, NCBI ×1) | tests/demos only |
 | `lpsn_status.json` | expert-reviewable LPSN `lpsn_taxonomic_status` label → category map (replaces the old substring test) | consumed by `dedup/lpsn.py`; listed by `prokname data` |
-| `rate_limit_budget.json` | API rate-limit budget table for corpus rebuilds | M2 deliverable |
+| `rate_limit_budget.json` | API rate-limit budget table for corpus rebuilds | planned deliverable |
 
 `prokname data` reports the ten assets wired through
 `engine/data.py::asset_status()`: the nine listed above plus the SeqCode
@@ -617,7 +620,7 @@ derived assets.
 |---|---|
 | `PROKNAME_LPSN_USER` / `PROKNAME_LPSN_PASSWORD` | LPSN API credentials (alternatively OS keyring, service `prokname`) |
 | `PROKNAME_TAXDUMP_DIR` | NCBI taxdump directory for offline NCBI checks / corpus building |
-| `PROKNAME_LPSN_SNAPSHOT` | local LPSN official export directory — **reserved** (FR-10); no adapter consumes it yet (M0) |
+| `PROKNAME_LPSN_SNAPSHOT` | local LPSN official export directory — **reserved** (FR-10); no adapter consumes it yet |
 | `PROKNAME_CACHE_DIR` | dedup cache directory (default `~/.cache/prokname`) |
 | `XDG_CONFIG_HOME` | root for projects (`…/prokname/projects`) and config (`…/prokname/config.json`) |
 
@@ -679,7 +682,7 @@ near-match results knowing the authorities were not consulted.
 The surname is not attested in `person_genitive.json` **and** no documented
 default rule covers it — typically because it is vowel-final, so its
 latinisation paradigm cannot be inferred from spelling. The paradigm cells behind
-such defaults are deliberately left `verified: false` pending M0 expert
+such defaults are deliberately left `verified: false` pending expert
 sign-off against the ICNP orthography appendix. The engine refuses to guess.
 
 **Are GTDB labels supported?**
@@ -695,31 +698,29 @@ property of the shipped seed data, not a usage mistake.
 
 - **Seed-scale benchmarks only.** A 74 / B1 26 / B2 17 / C 5×3 / D 11 cases.
   Every "1.00" is an all-hit result on a small sample: the exact (Clopper–
-  Pearson) 95 % intervals are [0.87, 1.00] for B1 (26/26), [0.80, 1.00] for B2
-  (17/17), [0.72, 1.00] for D (11/11) and [0.29, 1.00] for the D-preemption
-  subclass (3/3), so "meeting its 100 % target" is not supported by 3/3. The
-  bootstrap CIs `bench --full` prints are accuracy CIs and degenerate to a
-  point on all-hit samples.
+  Pearson) 95 % intervals are [0.6065, 0.9345] for B1 label-matching (21/26),
+  [0.6637, 1.00] for the nine published B2 cases (9/9), [0.7151, 1.00] for D
+  (11/11) and [0.2924, 1.00] for the D-occupancy subclass (3/3), so "meeting
+  its 100 % target" is not supported by 3/3.
 - **The B1 ≤ 1 % false-negative target is not testable as shipped.** B1 has
   exactly **4** negative cases, concentrated in two of four etymology branches
   (person 2, place 2, **feature 0, thing 0**); 0/4 has a one-sided 95 % upper
   bound of **52.7 %**, and a branch with no negatives is unconstrained by the
-  gate.
+  check.
 - **Annotator provenance is self-supplied.** The suites record only `seed` and
   `curated-seed`; there is no independent annotator and no inter-rater measure.
-- **Expert sign-off is pending (M0).** `rules.json`, `person_genitive.json`
-  and the orthographic transliteration table are labelled M0 draft; claims that
+- **Expert sign-off is pending.** `rules.json`, `person_genitive.json`
+  and the orthographic transliteration table are labelled as drafts; claims that
   depend on them are "expert-reviewable, pending sign-off", not verified.
-- **Higher-rank suffix→code attribution needs adjudication.** `rules.json`
-  does label each suprageneric suffix with a strength now
-  (`rank_suffix_policy`: `-aceae`/`-ales` mandatory ICNP, `-ota`/`-ia`
-  SeqCode recommendations, `-idae`/`-ineae`/`-oideae`/`-eae`/`-inae` adopted
-  botanical-code conventions), and the engine refuses to assert compliance
-  from the adopted-convention ranks. But the attributions and their rule
-  citations are themselves flagged `verified: false`
-  (`rule_citation_status`), so "which code mandates which termination" is
-  still an expert question, not a settled one. `conserved_names` covers 16
-  legacy names, which is far short of the code's appendix lists.
+- **Higher-rank suffix→code attribution is recorded, and one part remains
+  editorial.** `rules.json` labels each suprageneric suffix with a strength and
+  a rule: phylum/class/subclass are ICNP Rule 8, order/suborder/family/
+  subfamily/tribe/subtribe are ICNP Rule 9 (as summarised in the LPSN
+  nomenclature glossary, read 2026-12-09), and SeqCode Rule 15 with Table 1
+  gives the same four principal suffixes. The subtribe rank was removed by the
+  2022 Revision, so the engine issues no formation verdict for it.
+  `conserved_names` covers 16 legacy names, which is far short of the code's
+  appendix lists.
 - **The near-match corpus is a 16-entry demo** (`corpus_seed.json`,
   `corpus_date` 2026-08-16; LPSN ×12, synthetic-demo ×2, SeqCode Registry ×1,
   NCBI ×1). No false-positive rate, recall or threshold sensitivity has been
@@ -729,9 +730,9 @@ property of the shipped seed data, not a usage mistake.
   exist but produce no comparative numbers, and gan is not installed in CI.
 - **Recorded HTTP replay is not part of routine CI.** The online adapters are
   pinned by stubbed offline clients; cassette recording under
-  `tests/fixtures/` requires live LPSN credentials and is an M0/M2 item
+  `tests/fixtures/` requires live LPSN credentials and an expert-review record
   (`tests/conftest.py` states the status).
-- **The `taxonkit` cross-validation gate is opt-in and skipped in the shipped
+- **The `taxonkit` cross-validation check is opt-in and skipped in the shipped
   CI images**, which install `.[dev]` only and no `taxonkit` binary; the 3
   cross-check tests are collected and skipped unless you provide it.
 - **`check` can never clear a name in the field today.** No authority can yet

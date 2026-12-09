@@ -10,7 +10,8 @@
     "license": "CC BY-SA 4.0 (LPSN-derived)",
     "case_count": 26,
     "expanded": "2026-09-04: +12 curated cases (annotator=curated-seed); pending M0 LPSN API batch verification",
-    "note_on_female_person_cells": "Female-person genitive coverage (consonant-stem -iae) awaits M0 verification of a confirmed real example; vowel-stem cells are intentionally unpopulated."
+    "note_on_female_person_cells": "Female-person genitive coverage (consonant-stem -iae) awaits M0 verification of a confirmed real example; vowel-stem cells are intentionally unpopulated.",
+    "note_is_synthetic": "All four negative (violation) cases are constructed by the project team — two labelled synthetic-neg and two made by mutating a real name — so is_synthetic is true for them even where source reads lpsn-taxonomic-literature. They measure rule sensitivity, not a field miss rate."
   },
   "cases": [
     {
@@ -24,7 +25,8 @@
       "lpsn_id": "seed",
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Lactobacillus",
@@ -37,7 +39,8 @@
       "lpsn_id": "seed",
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Shigella",
@@ -51,7 +54,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC0",
-      "note": "male person + feminine-looking ending = wrong"
+      "note": "male person + feminine-looking ending = wrong",
+      "is_synthetic": true
     },
     {
       "genus": "Klebsiella",
@@ -63,7 +67,8 @@
       "lpsn_id": "seed",
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Rhizobium",
@@ -75,7 +80,8 @@
       "lpsn_id": "seed",
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Rhizobium",
@@ -88,7 +94,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC0",
-      "note": "neuter genus + masculine/feminine ending = wrong"
+      "note": "neuter genus + masculine/feminine ending = wrong",
+      "is_synthetic": true
     },
     {
       "genus": "Bacillus",
@@ -101,20 +108,23 @@
       "lpsn_id": "seed",
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Clostridium",
       "epithet": "tertium",
       "etymology_type": "feature",
-      "adjective_formation": "third_declension",
+      "adjective_formation": "second_declension",
       "expected_compliant": true,
       "grammatical_category": "adjective",
       "source": "lpsn",
       "lpsn_id": "seed",
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false,
+      "note": "second-declension neuter -um: the case used to declare third_declension, which made the engine abstain for the wrong reason. tertium is not a third-declension form (see tests/test_validate.py)."
     },
     {
       "genus": "Thermus",
@@ -127,7 +137,8 @@
       "lpsn_id": "seed",
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Streptomyces",
@@ -140,7 +151,8 @@
       "lpsn_id": "seed",
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Pseudonocardia",
@@ -153,7 +165,8 @@
       "lpsn_id": "seed",
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Bacillus",
@@ -165,7 +178,8 @@
       "lpsn_id": "seed",
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Escherichia",
@@ -177,7 +191,8 @@
       "lpsn_id": "seed",
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Vibrio",
@@ -190,7 +205,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "note": "thing genitive: documented needs-review semantics (compliant=None treated as pass)"
+      "note": "thing genitive: documented needs-review semantics (compliant=None treated as pass)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -203,7 +219,8 @@
       "person_gender": "male",
       "expected_compliant": true,
       "grammatical_category": "genitive",
-      "note": "real name; Beijerinck honoured, male-person genitive -ii"
+      "note": "real name; Beijerinck honoured, male-person genitive -ii",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -216,7 +233,8 @@
       "person_gender": "male",
       "expected_compliant": true,
       "grammatical_category": "genitive",
-      "note": "real name; Ferguson honoured, male-person genitive -ii"
+      "note": "real name; Ferguson honoured, male-person genitive -ii",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -229,7 +247,8 @@
       "person_gender": "male",
       "expected_compliant": false,
       "grammatical_category": "genitive",
-      "note": "synthetic negative: female-person ending on a male-person genitive"
+      "note": "synthetic negative: female-person ending on a male-person genitive",
+      "is_synthetic": true
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -242,7 +261,8 @@
       "person_gender": "male",
       "expected_compliant": true,
       "grammatical_category": "genitive",
-      "note": "real name; Jannasch honoured, male-person genitive -ii"
+      "note": "real name; Jannasch honoured, male-person genitive -ii",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -255,7 +275,8 @@
       "adjective_formation": "loving",
       "expected_compliant": true,
       "grammatical_category": "adjective",
-      "note": "real name; 'mucus-loving', feminine genus inferred from -ia (needs_review)"
+      "note": "real name; 'mucus-loving', feminine genus inferred from -ia (needs_review)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -267,7 +288,8 @@
       "etymology_type": "place",
       "expected_compliant": false,
       "grammatical_category": "adjective",
-      "note": "synthetic negative: neuter -ense ending against a feminine genus"
+      "note": "synthetic negative: neuter -ense ending against a feminine genus",
+      "is_synthetic": true
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -279,7 +301,8 @@
       "etymology_type": "place",
       "expected_compliant": true,
       "grammatical_category": "adjective",
-      "note": "masculine genus + -ensis place adjective"
+      "note": "masculine genus + -ensis place adjective",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -291,7 +314,8 @@
       "etymology_type": "place",
       "expected_compliant": true,
       "grammatical_category": "adjective",
-      "note": "neuter genus + -ense place adjective"
+      "note": "neuter genus + -ense place adjective",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -303,7 +327,8 @@
       "etymology_type": "feature",
       "expected_compliant": true,
       "grammatical_category": "appositive",
-      "note": "real name; participle epithet handled as invariant appositive"
+      "note": "real name; participle epithet handled as invariant appositive",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -315,7 +340,8 @@
       "etymology_type": "thing",
       "expected_compliant": true,
       "grammatical_category": "genitive",
-      "note": "real name; thing genitive (vulnus), needs-review semantics"
+      "note": "real name; thing genitive (vulnus), needs-review semantics",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -327,7 +353,8 @@
       "etymology_type": "thing",
       "expected_compliant": true,
       "grammatical_category": "genitive",
-      "note": "real name; thing genitive (influenza), needs-review semantics"
+      "note": "real name; thing genitive (influenza), needs-review semantics",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -340,7 +367,8 @@
       "adjective_formation": "third_declension",
       "expected_compliant": true,
       "grammatical_category": "adjective",
-      "note": "real name; third-declension adjective -is"
+      "note": "real name; third-declension adjective -is",
+      "is_synthetic": false
     }
   ]
 }

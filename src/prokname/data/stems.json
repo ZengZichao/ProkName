@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "0.1.0-m0",
+    "version": "0.1.0-draft",
     "note": "User-extensible stem library. Shipped entries are illustrative seeds; real usage is via CLI input (stems need not pre-exist here). grammatical_category drives which suffix table applies."
   },
   "stems": [
@@ -24,7 +24,7 @@
       "person_gender": "male",
       "stem": "boyd",
       "stem_ending": "consonant",
-      "notes": "person genitive: ending decided by honoured person's gender and stem-final character, independent of genus gender"
+      "notes": "person genitive: ending decided by the declension the surname is latinized into, independent of the genus gender (boyd -> boydii, 2nd declension)"
     },
     {
       "id": "beijing",

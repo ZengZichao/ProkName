@@ -56,13 +56,15 @@ def etymology_row(candidate: Candidate) -> dict[str, str]:
     Only the 'Full word' row is filled: prokname knows the whole epithet and
     its derivation, not a verified morpheme segmentation.
     """
+    from .store import md_escape_cell
+
     grammar = _grammar_label(candidate)
     return {
-        "component": candidate.name,
+        "component": md_escape_cell(candidate.name),
         "language": "N.L.",
-        "grammar": grammar,
+        "grammar": md_escape_cell(grammar),
         "particle": "",
-        "description": candidate.derivation or "",
+        "description": md_escape_cell(candidate.derivation or ""),
     }
 
 
@@ -72,6 +74,8 @@ def render_etymology_tables(candidates: list[Candidate]) -> str:
     Blocked placeholders (no epithet) and candidates without any derivation
     text are skipped. Returns "" when there is nothing to render.
     """
+    from .store import md_escape_cell
+
     renderable = [
         c for c in candidates
         if c.epithet and (c.derivation or c.grammatical_category)
@@ -92,7 +96,7 @@ def render_etymology_tables(candidates: list[Candidate]) -> str:
         row = etymology_row(candidate)
         blocks.extend([
             "",
-            f"### *{candidate.name}*",
+            f"### *{md_escape_cell(candidate.name)}*",
             "",
             "| Component | Language | Grammar | Description or derivation |",
             "|-----------|----------|---------|---------------------------|",

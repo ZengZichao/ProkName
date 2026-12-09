@@ -130,8 +130,13 @@ class NearMatch:
     #: "stem" (inflectional endings stripped from the epithet) or "core"
     #: (the leading binomial of a longer corpus entry, so that
     #: 'Bacillus subtilis subsp. spizizenii' is reachable by a binomial
-    #: query — review that finding).
+    #: query).
     caliber: str = "whole"
+    #: What KIND of relation this is: "orthographic" (a genuine near-miss
+    #: spelling), "infraspecific" (the corpus entry is a subspecies/variant form
+    #: of the same binomial) or "same_core_binomial" (same leading binomial,
+    #: other non-name tokens differ). Only "orthographic" is a parahomonym.
+    relation: str = "orthographic"
 
     def as_dict(self) -> dict:
         return {
@@ -139,6 +144,7 @@ class NearMatch:
             "distance": self.distance,
             "source": self.source,
             "caliber": self.caliber,
+            "relation": self.relation,
         }
 
 
@@ -149,6 +155,7 @@ class CheckReport:
     sources: list[SourceResult] = field(default_factory=list)
     near_matches: list[NearMatch] = field(default_factory=list)
     near_match_corpus: dict | None = None
+    near_match_relations: dict = field(default_factory=dict)
     verdict: Verdict | None = None
     warnings: list[str] = field(default_factory=list)
     attribution: dict = field(default_factory=dict)
@@ -159,6 +166,7 @@ class CheckReport:
             "checked_at": self.checked_at,
             "sources": [s.as_dict() for s in self.sources],
             "near_matches": [m.as_dict() for m in self.near_matches],
+            "near_match_relations": self.near_match_relations,
             "near_match_corpus": self.near_match_corpus,
             "verdict": self.verdict.value if self.verdict else None,
             "warnings": self.warnings,

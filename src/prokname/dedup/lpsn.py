@@ -769,13 +769,45 @@ def _check(name: str, *, allow_network: bool = False) -> SourceResult:
                 f"as not found); closest: {candidates or '-'}"
             ),
         )
-    first = exact[0]
+    # Classify EVERY exact match, not just the first. Two records with the
+    # same full name can carry different nomenclatural/taxonomic statuses
+    # (synonym vs correct name, later homonym vs variant); taking exact[0]
+    # let the API's row order decide the verdict. Disagreement, or any record
+    # whose status cannot be read against the shipped table, is fail-closed.
+    classified = [
+        (m, classify_status(m.get("lpsn_taxonomic_status"))) for m in exact
+    ]
+    statuses = {c.status for _m, c in classified}
+    first, classification = classified[0]
+    full_name = first.get("full_name", "")
+    if len(classified) > 1:
+        detail = (
+            f"{len(classified)} identity-matched LPSN records; statuses="
+            + ", ".join(sorted(statuses))
+        )
+        if len(statuses) > 1:
+            return SourceResult(
+                name="LPSN", status=FOUND_UNKNOWN, tier=_TIER, url=LPSN_URL,
+                detail=(
+                    detail + " — the records DISAGREE about whether this string "
+                    "is occupied. Refusing to pick one by API order; resolve the "
+                    "records by hand before adjudicating."
+                ),
+                verified=False,
+            )
+        if not all(c.verified for _m, c in classified):
+            return SourceResult(
+                name="LPSN", status=FOUND_UNKNOWN, tier=_TIER, url=LPSN_URL,
+                detail=(
+                    detail + " — at least one record's status is not covered by "
+                    "the shipped status table, so no verdict is issued"
+                ),
+                verified=False,
+            )
     # Classification goes through the expert-reviewable label tables
     # (data/lpsn_status.json): the status string is split into tokens and each
     # token is matched in the table of ITS OWN vocabulary. NO substring test,
     # NO whole-string test — see the two-vocabulary note above.
-    classification = classify_status(first.get("lpsn_taxonomic_status"))
-    full_name = first.get("full_name", "")
     detail = (
         f"lpsn_taxonomic_status={classification.label!r} -> "
         f"category={classification.category} "
@@ -784,6 +816,11 @@ def _check(name: str, *, allow_network: bool = False) -> SourceResult:
         f"(occupancy); {len(classification.tokens)} status token(s); "
         f"{len(matches)} record(s)]"
     )
+    if len(classified) > 1:
+        detail += (
+            f"; {len(classified)} identity-matched records, all with status "
+            f"{sorted(statuses)[0]}"
+        )
     if classification.note:
         detail += f"; {classification.note}"
     if not classification.verified:

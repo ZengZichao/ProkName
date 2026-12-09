@@ -1,6 +1,6 @@
 """No published file may carry internal iteration residue.
 
-The repository is published as a single v0.1.0 release, so a reader sees one
+The repository is published as versioned releases, so a reader sees one
 state of the software. Three kinds of note survive from how it was built and each
 one is a defect for different reasons:
 

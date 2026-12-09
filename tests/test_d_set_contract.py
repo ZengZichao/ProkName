@@ -57,7 +57,16 @@ def _actual_pairs(case: DTestCase) -> list[tuple[str, str]]:
         candidatus=case.candidatus,
         icnp_occupied=case.icnp_occupied,
     )
-    return [(p.code, p.role) for p in result.viable_paths]
+    return [(p.code, p.role) for p in result.eligible_paths]
+
+
+def _actual_guidance_pairs(case: DTestCase) -> list[tuple[str, str]]:
+    result = route(
+        case.source_label,
+        candidatus=case.candidatus,
+        icnp_occupied=case.icnp_occupied,
+    )
+    return [(p.code, p.role) for p in result.conflict_guidance]
 
 
 # --- the data is well-formed on its own -------------------------------------
@@ -81,13 +90,20 @@ def test_d_set_expectation_is_well_formed(case: DTestCase):
     `route()` answers with exactly one `needs-source` entry so that a caller
     indexing `viable_paths[0]` cannot fall off the end.
     """
-    assert case.expected_codes, _case_id(case)
     assert len(case.expected_codes) == len(case.expected_roles), (
         "expected_codes/expected_roles are positional; a length mismatch makes "
         "the pairing undefined and the case un-annotatable"
     )
     assert set(case.expected_codes) <= ROUTE_CODES, case.expected_codes
     assert set(case.expected_roles) <= ROUTE_ROLES, case.expected_roles
+    assert len(case.expected_guidance_codes) == len(case.expected_guidance_roles)
+    assert case.expected_status in (
+        "routed", "needs_source", "conflict", "needs_review"
+    )
+    if case.expected_status == "conflict":
+        assert case.expected_codes == [], (
+            "an occupied name leaves no eligible path; guidance is separate"
+        )
 
 
 # --- the data and the router agree ------------------------------------------
@@ -105,6 +121,19 @@ def test_d_set_expectation_is_satisfiable_by_the_router(case: DTestCase):
         f"{_case_id(case)}: data says {_expected_pairs(case)}, "
         f"router says {_actual_pairs(case)}"
     )
+    expected_guidance = list(
+        zip(case.expected_guidance_codes, case.expected_guidance_roles)
+    )
+    assert expected_guidance == _actual_guidance_pairs(case), (
+        f"{_case_id(case)}: guidance data says {expected_guidance}, "
+        f"router says {_actual_guidance_pairs(case)}"
+    )
+    result = route(
+        case.source_label,
+        candidatus=case.candidatus,
+        icnp_occupied=case.icnp_occupied,
+    )
+    assert result.status == case.expected_status
 
 
 def test_d_set_covers_every_router_branch():
@@ -115,6 +144,7 @@ def test_d_set_covers_every_router_branch():
     branch of §4.4 could regress while every D case still passes.
     """
     expected_roles = {r for c in CASES for r in c.expected_roles}
+    expected_roles |= {r for c in CASES for r in c.expected_guidance_roles}
     assert expected_roles == set(ROUTE_ROLES), (
         f"unbenchmarked roles: {set(ROUTE_ROLES) - expected_roles}; "
         f"roles the data expects but the router never emits: "
@@ -139,17 +169,18 @@ def test_icnp_occupied_case_still_demands_conflict_guidance(case: DTestCase):
     * against the router: an advisory warning naming the dual-listing conflict
       and carrying the provenance string must actually be emitted.
     """
-    assert "conflict-guidance" in case.expected_roles, (
+    assert "conflict-guidance" in case.expected_guidance_roles, (
         f"{_case_id(case)}: the expectation no longer requires the conflict "
-        "guidance path — that is the regression this test exists to catch"
+        "guidance — that is the regression this test exists to catch"
     )
-    assert {"ICNP", "SeqCode"} <= set(case.expected_codes), (
+    assert {"ICNP", "SeqCode"} <= set(case.expected_guidance_codes), (
         f"{_case_id(case)}: ICNP-occupied material must expose the ICNP "
         "guidance AND the visible SeqCode option"
     )
-    assert case.expected_codes.index("ICNP") < case.expected_codes.index("SeqCode"), (
+    assert (case.expected_guidance_codes.index("ICNP")
+            < case.expected_guidance_codes.index("SeqCode")), (
         f"{_case_id(case)}: guidance order changed — the ICNP entry leads so "
-        "the advice stays first, the SeqCode path stays merely visible"
+        "the advice stays first, the SeqCode entry stays merely visible"
     )
 
     result = route(
@@ -157,7 +188,7 @@ def test_icnp_occupied_case_still_demands_conflict_guidance(case: DTestCase):
         candidatus=case.candidatus,
         icnp_occupied=case.icnp_occupied,
     )
-    guidance = [p for p in result.viable_paths if p.role == "conflict-guidance"]
+    guidance = result.conflict_guidance
     assert {p.code for p in guidance} == {"ICNP", "SeqCode"}
     assert all(p.provenance == PREEMPTION_PROVENANCE for p in guidance), (
         "conflict guidance without its provenance reads as a code requirement, "
@@ -186,6 +217,7 @@ def test_preemption_hard_gate_reports_the_data_not_a_weakened_one():
     preemption = report["icnp_preemption"]
     assert preemption["total"] == sum(1 for c in CASES if c.is_icnp_preemption)
     assert preemption["correct"] == preemption["total"]
-    assert preemption["meets_target"] is True
-    # 3/3 is NOT evidence of a 100 % rate; the disclosure must stay visible.
+    # 3/3 is NOT evidence of a 100 % rate: the target is not declared met.
+    assert preemption["meets_target"] is False
+    assert preemption["status"] == "insufficient_evidence"
     assert preemption["accuracy"]["insufficient_evidence"] is True

@@ -4,7 +4,10 @@ NCBI is explicitly NOT a naming authority — it only answers "is this name in
 use in the public sequence database taxonomy?" for cross-reference purposes.
 
 Two paths:
-- Online: via GNA GNverifier (which aggregates NCBI among hundreds of sources)
+- Online: NOT queried directly. The reference-source query is GNA GNverifier,
+  which aggregates NCBI among hundreds of sources; prokname asks GNA once (see
+  dedup/gna.py) and reports it as GNA, rather than labelling a GNA aggregate
+  hit as an NCBI result and issuing the same request twice.
 - Offline: via the built-in taxdump parser (this module), which parses the
   NCBI taxdump.tar.gz names.dmp / nodes.dmp files locally, zero external
   dependencies. The taxdump is downloaded separately by the user.
@@ -35,21 +38,23 @@ The taxdump parser is also used to build the near-match (parahomonym) corpus.
 
 Indexing (performance half):
 - names.dmp has ~2.7M rows. Building a `{lowercased name: [(name_class,
-  taxid), ...]}` index ONCE and keeping it in process, with a pickled sidecar
+  taxid), ...]}` index ONCE and keeping it in process, with a JSON sidecar
   in the prokname cache directory keyed by the file's size+mtime signature,
   replaces the previous "rescan the whole file for every query".
-- Chosen format: pickle sidecar (no third-party dependency; the project
-  ships no pyarrow/pandas in the runtime requirements). First call parses
-  and writes it; later calls in the same process hit the memo, later
-  processes hit the sidecar. Set PROKNAME_TAXDUMP_INDEX_DIR to relocate it
-  and PROKNAME_TAXDUMP_INDEX=0 to disable persistence.
+- Chosen format: JSON with a version field and a strict shape check. The
+  earlier pickle sidecar was an arbitrary-code-execution hazard: the cache
+  directory is user-writable, so any process able to replace a `.pkl` file
+  could run code inside the next `prokname check`. JSON cannot execute, and a
+  malformed or stale sidecar is simply rebuilt. Set
+  PROKNAME_TAXDUMP_INDEX_DIR to relocate it and PROKNAME_TAXDUMP_INDEX=0 to
+  disable persistence.
 """
 
 from __future__ import annotations
 
 import gzip
+import json
 import os
-import pickle
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -210,8 +215,12 @@ def check(name: str, *, allow_network: bool = False,
     is available (resolved in order: explicit argument > PROKNAME_TAXDUMP_DIR
     env var > persisted `prokname config --taxdump-dir` setting).
 
-    Online: delegates to the GNA adapter (which aggregates NCBI among other
-    sources) — we do NOT build a direct NCBI E-utilities adapter.
+    Online: prokname does not query NCBI directly. GNA GNverifier aggregates
+    NCBI and is queried once by its own adapter; calling GNA again from here
+    both duplicated the request and let an aggregate hit from any data source
+    be reported as an NCBI record. The online answer is therefore "unavailable
+    from this adapter" with that explanation, and the GNA row carries the
+    reference evidence.
     """
     # Try offline taxdump first: explicit argument > env var > persisted config
     dump_dir = taxdump_dir or os.environ.get("PROKNAME_TAXDUMP_DIR")
@@ -241,24 +250,19 @@ def check(name: str, *, allow_network: bool = False,
             url=NCBI_URL,
         )
 
-    # Online: delegate to GNA (which includes NCBI)
-    try:
-        from .gna import check as gna_check
-        gna_result = gna_check(name, allow_network=True)
-        return SourceResult(
-            name="NCBI", status=gna_result.status, tier=_TIER,
-            detail=f"via GNA GNverifier: {gna_result.detail}",
-            url=NCBI_URL,
-            online_derived=True,
-            verified=gna_result.verified,
-        )
-    except Exception as exc:
-        return SourceResult(
-            name="NCBI", status=UNAVAILABLE, tier=_TIER,
-            detail=f"NCBI online query failed: {exc!r} (reference source — non-blocking)",
-            url=NCBI_URL,
-            online_derived=True,
-        )
+    # Online without a local taxdump: no direct NCBI query exists. Report the
+    # boundary rather than re-querying GNA and re-labelling its answer.
+    return SourceResult(
+        name="NCBI", status=UNAVAILABLE, tier=_TIER,
+        detail=(
+            "NCBI is queried only from a local taxdump; the online reference "
+            "lookup is performed once by GNA GNverifier, whose aggregate result "
+            "is reported under its own source name (reference source — "
+            "non-blocking)"
+        ),
+        url=NCBI_URL,
+        online_derived=True,
+    )
 
 
 def _open_names_dmp(dump_dir: str) -> tuple[Path, Callable[..., IO]] | None:
@@ -304,7 +308,7 @@ def _index_signature(path: Path) -> tuple:
 
 
 def _index_sidecar_path(signature: tuple) -> Path | None:
-    """Where the pickled index lives (may be disabled; None ⇒ in-RAM only)."""
+    """Where the JSON index sidecar lives (may be disabled; None ⇒ in-RAM only)."""
     if os.environ.get("PROKNAME_TAXDUMP_INDEX", "1") == "0":
         return None
 
@@ -314,7 +318,41 @@ def _index_sidecar_path(signature: tuple) -> Path | None:
     import hashlib
 
     tag = hashlib.sha256(f"{signature}".encode()).hexdigest()[:12]
-    return root / f"names_index.{digest}.{tag}.pkl"
+    # JSON, not pickle: the sidecar lives in a user-writable cache directory,
+    # and unpickling a file another process can replace is code execution.
+    return root / f"names_index.{digest}.{tag}.json"
+
+
+_SIDECAR_VERSION = 1
+
+
+def _serialise_index(index: dict[str, list[tuple[str, str]]]) -> dict:
+    return {
+        "version": _SIDECAR_VERSION,
+        "names": {name: [[cls, taxid] for cls, taxid in rows]
+                  for name, rows in index.items()},
+    }
+
+
+def _deserialise_index(payload: object) -> dict[str, list[tuple[str, str]]]:
+    """Validate and rebuild the index; anything unexpected means 'rebuild'."""
+    if not isinstance(payload, dict) or payload.get("version") != _SIDECAR_VERSION:
+        raise ValueError("unexpected sidecar version or shape")
+    names = payload.get("names")
+    if not isinstance(names, dict):
+        raise ValueError("sidecar has no 'names' mapping")
+    index: dict[str, list[tuple[str, str]]] = {}
+    for name, rows in names.items():
+        if not isinstance(name, str) or not isinstance(rows, list):
+            raise ValueError("malformed sidecar entry")
+        pairs = []
+        for row in rows:
+            if (not isinstance(row, list) or len(row) != 2
+                    or not all(isinstance(x, str) for x in row)):
+                raise ValueError("malformed sidecar row")
+            pairs.append((row[0], row[1]))
+        index[name] = pairs
+    return index
 
 
 def _build_index(path: Path, opener: Callable[..., IO]) -> dict[str, list[tuple[str, str]]]:
@@ -334,11 +372,10 @@ def _load_index(path: Path, opener: Callable[..., IO]) -> dict[str, list[tuple[s
     sidecar = _index_sidecar_path(signature)
     if sidecar is not None and sidecar.exists():
         try:
-            with sidecar.open("rb") as fh:
-                index = pickle.load(fh)
-            if not isinstance(index, dict):
-                raise TypeError("index sidecar is not a dict")
-        except Exception:
+            index = _deserialise_index(
+                json.loads(sidecar.read_text(encoding="utf-8"))
+            )
+        except (OSError, ValueError, json.JSONDecodeError):
             index = _build_index(path, opener)  # corrupt/outdated sidecar
             try:
                 _write_sidecar(sidecar, index)
@@ -362,8 +399,8 @@ def _load_index(path: Path, opener: Callable[..., IO]) -> dict[str, list[tuple[s
 def _write_sidecar(sidecar: Path, index: dict) -> None:
     sidecar.parent.mkdir(parents=True, exist_ok=True)
     tmp = sidecar.with_suffix(sidecar.suffix + ".tmp")
-    with tmp.open("wb") as fh:
-        pickle.dump(index, fh, protocol=pickle.HIGHEST_PROTOCOL)
+    tmp.write_text(json.dumps(_serialise_index(index)),
+                   encoding="utf-8")
     os.replace(tmp, sidecar)
 
 
@@ -398,7 +435,7 @@ def _check_taxdump(name: str, dump_dir: str) -> SourceResult | None:
     name_key = " ".join(name.split()).casefold()
     try:
         rows = _load_index(path, opener).get(name_key, [])
-    except (OSError, EOFError, UnicodeDecodeError, pickle.UnpicklingError) as exc:
+    except (OSError, ValueError, UnicodeDecodeError) as exc:
         return SourceResult(
             name="NCBI", status=UNAVAILABLE, tier=_TIER,
             detail=f"taxdump parse error: {exc!r}",

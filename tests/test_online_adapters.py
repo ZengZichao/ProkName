@@ -594,12 +594,16 @@ def test_gna_without_httpx_hints_at_online_extra(monkeypatch):
 # tests/test_api_fixtures.py against the synthetic names.dmp fixture)
 # ---------------------------------------------------------------------------
 
-def test_ncbi_online_delegates_and_propagates_near_match(monkeypatch, gna_calls):
-    holder, _ = gna_calls
+def test_ncbi_online_does_not_reissue_the_gna_request(monkeypatch, gna_calls):
+    """The NCBI adapter used to call GNA again and report an aggregate hit as
+    an NCBI record. It now states the boundary and leaves the reference
+    evidence to the GNA row."""
+    holder, calls = gna_calls
     holder["payload"] = _gna_payload(
         dict(BEST, matchType="FuzzyCanonicalMatch", editDistance=1)
     )
     result = ncbi_mod.check("Raliella subelongata", allow_network=True)
-    assert result.status == "found_near_match"
-    assert "via GNA GNverifier" in result.detail
+    assert result.status == "unavailable"
+    assert "GNA GNverifier" in result.detail
     assert result.online_derived is True
+    assert not calls, "the NCBI adapter must not issue a second GNA request"

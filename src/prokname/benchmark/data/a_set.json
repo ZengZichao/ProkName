@@ -9,7 +9,8 @@
     },
     "license": "CC BY-SA 4.0 (LPSN-derived)",
     "case_count": 74,
-    "expanded": "2026-09-04: +55 curated inference cases (annotator=curated-seed); pending M0 LPSN API batch verification"
+    "expanded": "2026-09-04: +55 curated inference cases (annotator=curated-seed); pending M0 LPSN API batch verification",
+    "note_is_synthetic": "is_synthetic is an explicit per-case field. It is true only for cases invented for the seed set; 'lpsn-taxonomic-literature' means the name is real even when its numeric LPSN id is not yet filled."
   },
   "cases": [
     {
@@ -21,7 +22,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Salmonella",
@@ -32,7 +34,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Shigella",
@@ -42,7 +45,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Klebsiella",
@@ -52,7 +56,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Yersinia",
@@ -62,7 +67,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Pseudomonas",
@@ -72,7 +78,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Bacillus",
@@ -82,7 +89,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Staphylococcus",
@@ -92,7 +100,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Vibrio",
@@ -102,7 +111,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Thermus",
@@ -112,7 +122,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Clostridium",
@@ -122,7 +133,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Rhizobium",
@@ -132,7 +144,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Treponema",
@@ -142,7 +155,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Mycobacterium",
@@ -152,7 +166,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Streptomyces",
@@ -162,7 +177,8 @@
       "annotator": "seed",
       "annotated_at": "2026-08-16",
       "license": "CC BY-SA 4.0",
-      "grammatical_category": "gender"
+      "grammatical_category": "gender",
+      "is_synthetic": false
     },
     {
       "genus": "Exempluma",
@@ -173,7 +189,8 @@
       "annotated_at": "2026-08-16",
       "license": "CC0",
       "grammatical_category": "gender",
-      "note": "Greek -ma neuter, synthetic inference case"
+      "note": "Greek -ma neuter, synthetic inference case",
+      "is_synthetic": true
     },
     {
       "genus": "Closteridium",
@@ -184,7 +201,8 @@
       "annotated_at": "2026-08-16",
       "license": "CC0",
       "grammatical_category": "gender",
-      "note": "-um via inference, synthetic"
+      "note": "-um via inference, synthetic",
+      "is_synthetic": true
     },
     {
       "genus": "Frankomonas",
@@ -195,7 +213,8 @@
       "annotated_at": "2026-08-16",
       "license": "CC0",
       "grammatical_category": "gender",
-      "note": "-monas morpheme, synthetic"
+      "note": "-monas morpheme, synthetic",
+      "is_synthetic": true
     },
     {
       "genus": "Zzz",
@@ -206,7 +225,8 @@
       "annotated_at": "2026-08-16",
       "license": "CC0",
       "grammatical_category": "gender",
-      "note": "nothing known: refuse to guess"
+      "note": "nothing known: refuse to guess",
+      "is_synthetic": true
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -216,7 +236,8 @@
       "genus": "Prevotella",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -226,7 +247,8 @@
       "genus": "Veillonella",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -236,7 +258,8 @@
       "genus": "Moraxella",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -246,7 +269,8 @@
       "genus": "Francisella",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -256,7 +280,8 @@
       "genus": "Brucella",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -266,7 +291,8 @@
       "genus": "Aeromonas",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -276,7 +302,8 @@
       "genus": "Plesiomonas",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -286,7 +313,8 @@
       "genus": "Morganella",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -296,7 +324,8 @@
       "genus": "Providencia",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -306,7 +335,8 @@
       "genus": "Serratia",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -316,7 +346,8 @@
       "genus": "Erwinia",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -326,7 +357,8 @@
       "genus": "Sphingomonas",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -336,7 +368,8 @@
       "genus": "Shewanella",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -346,7 +379,8 @@
       "genus": "Alteromonas",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -356,7 +390,8 @@
       "genus": "Cellulomonas",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -366,7 +401,8 @@
       "genus": "Syntrophomonas",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -376,7 +412,8 @@
       "genus": "Thermotoga",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -386,7 +423,8 @@
       "genus": "Methanosaeta",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -396,7 +434,8 @@
       "genus": "Porphyromonas",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -406,7 +445,8 @@
       "genus": "Wolinella",
       "label": "f",
       "grammatical_category": "gender",
-      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)"
+      "note": "standard Latin -a-type feminine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -416,7 +456,8 @@
       "genus": "Acetobacter",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -426,7 +467,8 @@
       "genus": "Gluconobacter",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -436,7 +478,8 @@
       "genus": "Geobacter",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -446,7 +489,8 @@
       "genus": "Pelagibacter",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -456,7 +500,8 @@
       "genus": "Marinobacter",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -466,7 +511,8 @@
       "genus": "Arthrobacter",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -476,7 +522,8 @@
       "genus": "Micrococcus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -486,7 +533,8 @@
       "genus": "Rhodococcus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -496,7 +544,8 @@
       "genus": "Haemophilus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -506,7 +555,8 @@
       "genus": "Proteus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -516,7 +566,8 @@
       "genus": "Sulfolobus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -526,7 +577,8 @@
       "genus": "Acidianus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -536,7 +588,8 @@
       "genus": "Thermoproteus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -546,7 +599,8 @@
       "genus": "Thermococcus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -556,7 +610,8 @@
       "genus": "Pyrococcus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -566,7 +621,8 @@
       "genus": "Desulfurococcus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -576,7 +632,8 @@
       "genus": "Halococcus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -586,7 +643,8 @@
       "genus": "Methanococcus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -596,7 +654,8 @@
       "genus": "Methanobrevibacter",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -606,7 +665,8 @@
       "genus": "Methanothermus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -616,7 +676,8 @@
       "genus": "Syntrophobacter",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -626,7 +687,8 @@
       "genus": "Hydrogenobacter",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -636,7 +698,8 @@
       "genus": "Chloroflexus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -646,7 +709,8 @@
       "genus": "Azotobacter",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -656,7 +720,8 @@
       "genus": "Deinococcus",
       "label": "m",
       "grammatical_category": "gender",
-      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)"
+      "note": "standard -us/-bacter-type masculine; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -666,7 +731,8 @@
       "genus": "Mycoplasma",
       "label": "n",
       "grammatical_category": "gender",
-      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)"
+      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -676,7 +742,8 @@
       "genus": "Ureaplasma",
       "label": "n",
       "grammatical_category": "gender",
-      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)"
+      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -686,7 +753,8 @@
       "genus": "Spiroplasma",
       "label": "n",
       "grammatical_category": "gender",
-      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)"
+      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -696,7 +764,8 @@
       "genus": "Phytoplasma",
       "label": "n",
       "grammatical_category": "gender",
-      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)"
+      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -706,7 +775,8 @@
       "genus": "Chromatium",
       "label": "n",
       "grammatical_category": "gender",
-      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)"
+      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -716,7 +786,8 @@
       "genus": "Pyrobaculum",
       "label": "n",
       "grammatical_category": "gender",
-      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)"
+      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -726,7 +797,8 @@
       "genus": "Methanomicrobium",
       "label": "n",
       "grammatical_category": "gender",
-      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)"
+      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -736,7 +808,8 @@
       "genus": "Methanospirillum",
       "label": "n",
       "grammatical_category": "gender",
-      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)"
+      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -746,7 +819,8 @@
       "genus": "Methanogenium",
       "label": "n",
       "grammatical_category": "gender",
-      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)"
+      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -756,7 +830,8 @@
       "genus": "Methanobacterium",
       "label": "n",
       "grammatical_category": "gender",
-      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)"
+      "note": "Greek -ma neuter / -um neuter; LPSN API batch verification pending (M0)",
+      "is_synthetic": false
     }
   ]
 }

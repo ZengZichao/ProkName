@@ -45,10 +45,13 @@ def test_participle_generation_offers_one_analysis(genus, epithet):
 def test_place_paradigms_beyond_ensis():
     for genus, epithet in [("Thermus", "aquaticus"),
                            ("Lactobacillus", "helveticus"),
-                           ("Rhodopseudomonas", "palustris")]:
+                           ("Xanthomonas", "campestris")]:
         r = validate_agreement(genus, epithet, "place")
         assert r.compliant is True, (genus, epithet, r.warnings)
         assert r.grammatical_category == "adjective"
+    # An inferred genus gender can show the form but cannot certify it.
+    inferred = validate_agreement("Rhodopseudomonas", "palustris", "place")
+    assert inferred.compliant is None and inferred.agreement is True
 
 
 def test_place_gender_mismatch_is_still_a_real_violation():

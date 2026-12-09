@@ -229,7 +229,7 @@ def test_false_negative_rate_counts_abstention_as_miss():
 
 def test_full_benchmark_runs():
     report = run_full_benchmark(n_resamples=300)
-    for key in ("a_set", "b1_set", "b2_set", "c_set", "d_set", "gates_summary"):
+    for key in ("a_set", "b1_set", "b2_set", "c_set", "d_set", "checks_summary"):
         assert key in report
     assert report["a_set"]["holdout_check"]["passed"]
 
@@ -279,30 +279,30 @@ def test_a_inference_distinguishable_labels_are_not_dropped():
 
 def test_b1_gate_reports_evidence_adequacy():
     result = evaluate_b1_set()
-    gate = result["gate"]
-    # The shipped seed set cannot certify a ≤1% miss rate; the gate must say
+    criterion = result["criterion"]
+    # The shipped seed set cannot certify a ≤1% miss rate; the criterion must say
     # so rather than pass on the point estimate alone.
     assert result["negative_cases"] == 4
     assert result["negatives_required_to_test_target"] == 299
     assert result["false_negative_rate"]["one_sided_upper_bound"] == pytest.approx(
         0.5271, abs=1e-3
     )
-    assert gate["evidence_sufficient"] is False
-    assert gate["passed"] is False
-    assert gate["min_negatives_per_branch"] == DEFAULT_MIN_NEGATIVES_PER_BRANCH
+    assert criterion["evidence_sufficient"] is False
+    assert criterion["passed"] is False
+    assert criterion["min_negatives_per_branch"] == DEFAULT_MIN_NEGATIVES_PER_BRANCH
 
 
 def test_b1_gate_floor_is_configurable():
-    """the floor is a knob, and the gate actually reads it per branch.
+    """the floor is a knob, and the criterion actually reads it per branch.
 
     The frozen seed set carries negative cases in ``person`` (2) and ``place``
     (2) only; ``feature`` and ``thing`` have none, which is exactly the defect
     the floor exists to catch.  Lowering the floor therefore changes *which*
-    branches block the gate — it cannot make an empty branch adequate, so only
+    branches block the criterion — it cannot make an empty branch adequate, so only
     switching the check off (floor 0) lets a pass through, and that has to be
     disclosed rather than quietly allowed.
     """
-    one = evaluate_b1_set(min_negatives_per_branch=1)["gate"]
+    one = evaluate_b1_set(min_negatives_per_branch=1)["criterion"]
     assert one["min_negatives_per_branch"] == 1
     assert one["target_fnr"] == 0.01  # unchanged, and echoed back
     # 2 >= 1 clears the two branches that have negative cases …
@@ -313,12 +313,12 @@ def test_b1_gate_floor_is_configurable():
     assert one["evidence_sufficient"] is False
     assert one["passed"] is False
     # the default floor of 10 additionally blocks the two 2-negative branches.
-    default = evaluate_b1_set()["gate"]
+    default = evaluate_b1_set()["criterion"]
     assert len(default["branches_below_floor"]) == 4
     assert default["evidence_sufficient"] is False
     assert default["passed"] is False
     # floor 0 reinstates the vacuous pass — reachable, but announced as such.
-    lenient = evaluate_b1_set(min_negatives_per_branch=0, target_fnr=0.99)["gate"]
+    lenient = evaluate_b1_set(min_negatives_per_branch=0, target_fnr=0.99)["criterion"]
     assert lenient["passed"] is True
     assert lenient["min_negatives_per_branch"] == 0
     assert any("min_negatives_per_branch=0" in r for r in lenient["reasons"])
@@ -346,7 +346,7 @@ def test_b1_degenerate_strategies_do_not_pass():
 def test_b2_and_d_metrics_have_intervals():
     b2 = evaluate_b2_set()
     d = evaluate_d_set()
-    assert b2["exact_match_rate"]["interval_method"] == "clopper_pearson_exact_binomial"
+    assert b2["top1_accuracy"]["interval_method"] == "clopper_pearson_exact_binomial"
     assert d["accuracy"]["interval"] is not None or d["accuracy"]["n"] == 0
     assert d["icnp_preemption"]["accuracy"]["one_sided_upper_bound"] is not None
 
@@ -354,40 +354,54 @@ def test_b2_and_d_metrics_have_intervals():
 def _gates_report(b1_status: str) -> dict:
     """Minimal report shape evaluate_gates() reads, for each B1 outcome."""
     return {
-        "a_set": {"holdout_check": {"passed": True}},
-        "d_set": {"icnp_preemption": {"meets_target": True}},
-        "b1_set": {"gate": {
+        "a_set": {"holdout_check": {"passed": True}, "total_cases": 74,
+                  "inference_cases": 59},
+        "b1_set": {"criterion": {
             "status": b1_status,
             "passed": b1_status == "passed",
+            "negatives": 4,
+            "target_fnr": 0.01,
             "expansion_required": "add expert-labelled negatives",
         }},
+        "b2_set": {"total_cases": 17},
+        "c_set": {"execution_status": "protocol_only"},
+        "d_set": {
+            "engine_error_cases": [],
+            "icnp_preemption": {
+                "status": {
+                    "passed": "passed",
+                    "insufficient_evidence": "insufficient_evidence",
+                }.get(b1_status, b1_status),
+                "meets_target": b1_status == "passed",
+                "total": 3, "target": 1.0,
+            },
+        },
     }
 
 
-def test_gates_never_report_an_untested_target_as_violated_or_certified():
-    """The shipped seed cannot test b1_fnr; that is debt, not a code failure.
+def test_checks_never_report_an_untested_target_as_violated_or_certified():
+    """The shipped seed cannot test the B1 target; that is debt, not a failure.
 
-    Rewritten 2026-09-25. This test used to assert that the untestable gate
-    made the whole block fail, which is what kept every push red while saying
-    nothing about the engine. The properties that must hold instead, and do:
-    the run is not blocked by debt alone, the debt is named, and nothing about
-    the outcome is ever called a certification.
+    The block used to report a boolean `gates.b1_fnr = true` next to
+    `b1_set.criterion.status = insufficient_evidence` in the same file. Every check
+    now carries one four-state status instead.
     """
-    gates = evaluate_gates(_gates_report("insufficient_evidence"))
-    assert gates["gates"]["b1_fnr"] is True, "debt must not read as a violation"
-    assert gates["passed"] is True
-    assert gates["failed"] == []
-    assert gates["evidence_debt"] == ["b1_fnr"]
-    assert gates["b1_gate_status"] == "insufficient_evidence"
-    assert "never certifies" in gates["note"] or "NOT certified" in gates["note"]
+    block = evaluate_gates(_gates_report("insufficient_evidence"))
+    b1 = block["checks"]["b1_false_negative_rate"]
+    assert b1["status"] == "insufficient_evidence"
+    assert b1["evidence_sufficient"] is False
+    assert block["passed"] is True, "debt must not read as a violation"
+    assert block["complete"] is False
+    assert "b1_false_negative_rate" in block["evidence_debt"]
+    assert "never" in block["note"] or "Only `complete`" in block["note"]
 
 
 def test_require_complete_mode_makes_evidence_debt_fail():
-    """Milestone mode: the debt blocks, so an M-review cannot skip it."""
+    """Before a submission the debt blocks, so it cannot be skipped."""
     report = _gates_report("insufficient_evidence")
     assert evaluate_gates(report, require_complete=True)["passed"] is False
-    assert "b1_fnr" in evaluate_gates(report, require_complete=True)["failed"]
-    # and it stays absent from a routine run
+    assert "b1_false_negative_rate" in evaluate_gates(
+        report, require_complete=True)["blocking"]
     assert evaluate_gates(report)["passed"] is True
 
 
@@ -395,28 +409,30 @@ def test_require_complete_mode_makes_evidence_debt_fail():
 def test_a_real_violation_blocks_in_both_modes(status):
     """The split must not become an escape hatch for genuine failures."""
     for require_complete in (False, True):
-        gates = evaluate_gates(_gates_report(status),
-                              require_complete=require_complete)
-        assert gates["gates"]["b1_fnr"] is False, status
-        assert gates["passed"] is False, (status, require_complete)
-        assert "b1_fnr" in gates["failed"], (status, require_complete)
-        assert status not in gates["evidence_debt"]
+        block = evaluate_gates(_gates_report(status),
+                               require_complete=require_complete)
+        assert block["checks"]["b1_false_negative_rate"]["status"] == status
+        assert block["passed"] is False, (status, require_complete)
+        assert "b1_false_negative_rate" in block["failed"], (status, require_complete)
+        assert status not in block["evidence_debt"]
 
 
-def test_a_certified_gate_carries_no_debt():
-    gates = evaluate_gates(_gates_report("passed"))
-    assert gates["passed"] is True and gates["evidence_debt"] == []
+def test_a_tested_and_met_check_carries_no_debt():
+    block = evaluate_gates(_gates_report("passed"))
+    assert block["checks"]["b1_false_negative_rate"]["status"] == "passed"
+    assert "b1_false_negative_rate" not in block["evidence_debt"]
 
 
-def test_gates_block_still_fails_closed_on_the_real_seed():
-    """End-to-end on the shipped data: no assertion is made from it either."""
+def test_checks_block_still_fails_closed_on_the_real_seed():
+    """End-to-end on the shipped data: no claim is made from it either."""
     report = run_full_benchmark(n_resamples=200)
-    gates = evaluate_gates(report)
-    b1_status = gates["b1_gate_status"]
-    assert b1_status in ("insufficient_evidence", "failed", "engine_error",
-                         "passed")
-    # Whatever the seed supports, the block may never claim `passed` while the
-    # evidence is missing — that is the invariant the split preserves.
-    if b1_status == "insufficient_evidence":
-        assert gates["evidence_debt"] == ["b1_fnr"]
-        assert report["b1_set"]["gate"]["target_statistically_certified"] is False
+    block = evaluate_gates(report)
+    b1 = block["checks"]["b1_false_negative_rate"]
+    assert b1["status"] in ("insufficient_evidence", "failed", "engine_error",
+                            "passed")
+    if b1["status"] == "insufficient_evidence":
+        assert "b1_false_negative_rate" in block["evidence_debt"]
+        assert report["b1_set"]["criterion"]["target_statistically_certified"] is False
+    assert block["complete"] is False, (
+        "the shipped seed cannot satisfy every documented size target"
+    )

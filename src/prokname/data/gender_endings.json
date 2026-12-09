@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "version": "0.1.0-m0",
-    "note": "Inference-mode fallback used only when the lookup lexicon misses. Endings are heuristics, never authority: every inference result MUST be flagged needs_review. Known exceptions are listed with priority over generic endings. Calibration uses a development split disjoint from benchmark A-inference set.",
+    "version": "0.1.0-draft",
+    "note": "Inference-mode fallback used only when the verified lookup lexicon misses. Endings are heuristics, never evidence: every inference result MUST be flagged needs_review and cannot support a compliance verdict. Known exceptions are listed with priority over generic endings. These endings were authored by the project team and were not calibrated on, or tested against, any held-out development split; the A-inference cases are scored against them but did not train them, and no calibration record exists.",
     "priority": ["morpheme", "exception_ending", "generic_ending"]
   },
   "morphemes": {

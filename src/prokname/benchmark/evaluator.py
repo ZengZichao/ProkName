@@ -36,7 +36,7 @@ from datetime import UTC, datetime
 
 from .. import __version__
 from .baselines import (
-    engine_predictions_with_errors,
+    engine_prediction_rows,
     majority_class_baseline,
     majority_class_of,
     naive_ending_baseline,
@@ -55,6 +55,7 @@ from .metrics import (
     false_negative_rate,
     macro_f1,
     macro_f1_interval,
+    macro_f1_matches_per_class,
     min_n_for_zero_events,
     per_class_f1,
 )
@@ -124,6 +125,8 @@ def _score_a_system(
     name: str,
     true_labels: list[str],
     preds: list[str],
+    review_flags: list[bool] | None = None,
+    gender_verified: list[bool] | None = None,
     n_resamples: int,
     seed: int,
     min_abstention_cases: int,
@@ -138,6 +141,12 @@ def _score_a_system(
         )
     n = len(true_labels)
     correct = accuracy_events(true_labels, preds)
+    review_flags = list(review_flags) if review_flags is not None else [
+        p in PREDICTION_ONLY_LABELS for p in preds
+    ]
+    gender_verified = list(gender_verified) if gender_verified is not None else [
+        False
+    ] * n
 
     decidable_idx = [i for i, t in enumerate(true_labels) if t in DECIDABLE_A_LABELS]
     dec_true = [true_labels[i] for i in decidable_idx]
@@ -167,20 +176,46 @@ def _score_a_system(
             name=f"{name}.accuracy",
             event_meaning="case scored correct under literal label equality "
                           "(an abstention on a true `unknown` case counts as wrong)",
+            direction="lower",
         ),
         "refusal_aware_accuracy": exact_binomial_metric(
             sum(refusal_correct), n,
             name=f"{name}.refusal_aware_accuracy",
             event_meaning="correct, counting 'true unknown + predicted "
                           "needs_review' as the specified behaviour",
+            direction="lower",
             note="this is the metric that answers 'did the engine do the right "
                  "thing', accuracy answers 'did it print the right string'",
         ),
-        "needs_review_rate": exact_binomial_metric(
+        "accuracy_direction_note": (
+            "accuracy-like metrics carry a one-sided LOWER bound as their claim "
+            "bound: a high accuracy must be supported from below, not by an "
+            "upper bound that is 1.000 for any perfect score"
+        ),
+        "gender_undetermined_rate": exact_binomial_metric(
             len(abstentions), n,
-            name=f"{name}.needs_review_rate",
-            event_meaning="engine refused to assign a gender",
+            name=f"{name}.gender_undetermined_rate",
+            event_meaning="the system did not assign a gender",
             min_n=min_abstention_cases,
+            direction="lower",
+            note="this is NOT the review-flag rate; the two were conflated and "
+                 "the published 1.7 % described only this narrower event",
+        ),
+        "review_flag_rate": exact_binomial_metric(
+            sum(1 for f in review_flags if f), n,
+            name=f"{name}.review_flag_rate",
+            event_meaning="the system itself marked its answer for review "
+                          "(inference or unknown), whatever label it printed",
+            note="the engine flags every ending inference, so on a set that is "
+                 "disjoint from the lexicon this rate is expected to be 1.0",
+        ),
+        "verified_decision_coverage": exact_binomial_metric(
+            sum(1 for v in gender_verified if v), n,
+            name=f"{name}.verified_decision_coverage",
+            event_meaning="the gender was established from verified evidence "
+                          "(a verified lexicon entry), not inferred",
+            note="zero for both baselines by construction; zero for the engine "
+                 "on a lexicon-disjoint set",
         ),
         "decidable_subset": {
             "n_cases": len(decidable_idx),
@@ -189,6 +224,7 @@ def _score_a_system(
             "accuracy": exact_binomial_metric(
                 accuracy_events(dec_true, dec_pred), len(dec_true),
                 name=f"{name}.decidable_accuracy",
+                direction="lower",
             ),
             "macro_f1": macro_f1_interval(
                 dec_true, dec_pred, labels=dec_labels,
@@ -224,6 +260,12 @@ def _score_a_system(
                     "decidable_macro_f1 instead.",
         },
     }
+    per_class = block["decidable_subset"]["per_class_f1"]
+    macro_value = block["decidable_subset"]["macro_f1"]["value"]
+    block["decidable_subset"]["macro_f1_matches_per_class"] = (
+        macro_f1_matches_per_class(macro_value, per_class)
+    )
+
     # The abstention evidence base, spelled out rather than buried.
     # (The genera behind the counts are attached by `evaluate_a_set`, which
     # knows the case objects.)
@@ -267,11 +309,11 @@ def evaluate_a_set(
     inference_cases: list[ATestCase] = [c for c in cases if not c.in_lexicon]
     inference_labels = [c.label for c in inference_cases]
 
-    engine_pred_pairs = engine_predictions_with_errors(inference_cases)
-    engine_preds = [p for p, _ in engine_pred_pairs]
+    engine_rows = engine_prediction_rows(inference_cases)
+    engine_preds = [row["label"] for row in engine_rows]
     engine_errors = [
-        {"genus": c.genus, "true_label": c.label, "error": err}
-        for c, (_p, err) in zip(inference_cases, engine_pred_pairs) if err
+        {"genus": c.genus, "true_label": c.label, "error": row["error"]}
+        for c, row in zip(inference_cases, engine_rows) if row["error"]
     ]
     # The plurality class is *computed*, not hardcoded.  No train/test
     # split exists for this benchmark, so the default training split is the
@@ -284,19 +326,29 @@ def evaluate_a_set(
     scored = {
         "engine": dict(
             name="engine", true_labels=inference_labels, preds=engine_preds,
+            review_flags=[row["review_flag"] for row in engine_rows],
+            gender_verified=[row["gender_verified"] for row in engine_rows],
         ),
         "majority_class_baseline": dict(
             name="majority_class_baseline", true_labels=inference_labels,
             preds=maj_preds,
+            review_flags=[p in PREDICTION_ONLY_LABELS for p in maj_preds],
+            gender_verified=[False] * len(maj_preds),
         ),
         "naive_ending_baseline": dict(
             name="naive_ending_baseline", true_labels=inference_labels,
             preds=naive_preds,
+            review_flags=[p in PREDICTION_ONLY_LABELS for p in naive_preds],
+            gender_verified=[False] * len(naive_preds),
         ),
     }
     blocks: dict[str, dict] = {}
     unknown_genera = [c.genus for c in inference_cases if c.label == "unknown"]
-    synthetic_genera = [c.genus for c in inference_cases if c.source != "lpsn"]
+    synthetic_genera = [c.genus for c in inference_cases if c.is_synthetic]
+    literature_genera = [
+        c.genus for c in inference_cases
+        if not c.is_synthetic and c.source == "lpsn-taxonomic-literature"
+    ]
     for key, kwargs in scored.items():
         block = _score_a_system(
             n_resamples=n_resamples, seed=seed,
@@ -304,6 +356,13 @@ def evaluate_a_set(
         )
         block["abstention_evidence"]["true_unknown_genera"] = unknown_genera
         block["abstention_evidence"]["synthetic_genera_in_a_inference"] = synthetic_genera
+        block["source_composition"] = {
+            "synthetic": len(synthetic_genera),
+            "lpsn_taxonomic_literature": len(literature_genera),
+            "lpsn": len(inference_cases) - len(synthetic_genera) - len(literature_genera),
+            "note": "explicit is_synthetic field; a string inequality used to "
+                    "misclassify every literature-sourced case as synthetic",
+        }
         if key == "majority_class_baseline":
             block["majority_class"] = majority_class
             block["majority_class_provenance"] = {
@@ -706,8 +765,8 @@ def evaluate_b1_set(
     else:
         status = "passed"
 
-    gate = {
-        "gate": "b1_fnr",
+    criterion = {
+        "criterion": "b1_fnr",
         "passed": status == "passed",
         "status": status,
         "observed_fnr_within_target": bool(observed_rate_ok),
@@ -791,7 +850,7 @@ def evaluate_b1_set(
         "target_fnr": target_fnr,
         "negatives_required_to_test_target": required_n,
         "confidence_interval_method": "clopper_pearson_exact_binomial",
-        "gate": gate,
+        "criterion": criterion,
         "degenerate_strategy_checks": counterfactuals,
         "results": details,
     }
@@ -802,19 +861,43 @@ def evaluate_b1_set(
 # ---------------------------------------------------------------------------
 
 def evaluate_b2_set() -> dict:
-    """Evaluate the B2-set: generation exact-match.
+    """Evaluate the B2-set: does the generator reproduce a known epithet?
 
-    Main metric: exact-match rate (engine's generated epithet equals the
-    published epithet).  Secondary: top-3 hit rate (published epithet among
-    the first three candidates).
+    Three ranks of the same candidate list are reported, and they are named
+    for what they measure:
+
+    * ``top1_accuracy`` — the FIRST candidate equals the expected epithet.
+    * ``top3_recall``   — the expected epithet is among the first three.
+    * ``any_candidate_recall`` — the expected epithet is anywhere in the list.
+
+    The old report called the third one "exact match" and the second one
+    "top-3", which made top-3 a subset of exact and the two 17/17 values the
+    same piece of information. The three are now separate, and because
+    candidate ranking is the point of top-1, ``top1_accuracy`` is the headline.
+
+    Cases are also split by provenance: eight Beijing-series cases were
+    constructed from the gender rule to exercise it, and are reported as an
+    internal-consistency group; the remaining nine reproduce published
+    epithets and are the only group that may be called published-name
+    performance.
     """
     from prokname.engine.generate import generate
 
     cases = load_b2_set()
-    exact_matches = 0
-    top3_matches = 0
     results = []
     engine_errors: list[dict] = []
+
+    def _collect(rows: list[dict]) -> dict:
+        n = len(rows)
+        top1 = sum(1 for r in rows if r["top1"])
+        top3 = sum(1 for r in rows if r["top3"])
+        anyc = sum(1 for r in rows if r["any_candidate"])
+        return {
+            "n_cases": n,
+            "top1": top1,
+            "top3": top3,
+            "any_candidate": anyc,
+        }
 
     for case in cases:
         try:
@@ -833,42 +916,68 @@ def evaluate_b2_set() -> dict:
                 "genus": case.genus, "stem": case.stem,
                 "expected": case.expected_epithet, "error": error,
             })
-        exact = case.expected_epithet in generated_epithets
-        # top-3 = the published epithet among the FIRST THREE candidates.
-        # (`exact or ...` used to credit any position, making top-3 a superset
-        # of exact-match that carried no independent signal.)
+        top1 = bool(generated_epithets) and generated_epithets[0] == case.expected_epithet
         top3 = case.expected_epithet in generated_epithets[:3]
-        exact_matches += int(exact)
-        top3_matches += int(top3)
+        any_candidate = case.expected_epithet in generated_epithets
         results.append({
             "genus": case.genus,
             "stem": case.stem,
             "expected": case.expected_epithet,
             "generated": generated_epithets,
-            "exact_match": exact,
+            "top1": top1,
+            "top3": top3,
+            "any_candidate": any_candidate,
+            "is_synthetic": case.is_synthetic,
             "engine_error": error,
         })
 
-    total = len(cases)
-    lower3, upper3 = (
-        clopper_pearson_interval(top3_matches, total) if total else (None, None)
-    )
+    published = [r for r in results if not r["is_synthetic"]]
+    constructed = [r for r in results if r["is_synthetic"]]
+    p_counts, c_counts = _collect(published), _collect(constructed)
+
     return {
-        "suite": "B2-set (generation exact-match)",
-        "total_cases": total,
-        "exact_match_rate": exact_binomial_metric(
-            exact_matches, total,
-            name="b2_exact_match_rate",
-            event_meaning="published epithet is produced by the generator",
+        "suite": "B2-set (generation accuracy)",
+        "total_cases": len(cases),
+        "metric_definitions": {
+            "top1_accuracy": "first candidate == expected epithet",
+            "top3_recall": "expected epithet among the first three candidates",
+            "any_candidate_recall": "expected epithet anywhere in the candidate list",
+        },
+        "top1_accuracy": exact_binomial_metric(
+            p_counts["top1"], p_counts["n_cases"],
+            name="b2_published_top1_accuracy",
+            event_meaning="first generated candidate equals the published epithet",
+            direction="lower",
             min_n=DEFAULT_MIN_PROPORTION_CASES,
         ),
-        "top3_hit_rate": exact_binomial_metric(
-            top3_matches, total,
-            name="b2_top3_hit_rate",
-            event_meaning="published epithet among the first 3 candidates",
+        "top3_recall": exact_binomial_metric(
+            p_counts["top3"], p_counts["n_cases"],
+            name="b2_published_top3_recall",
+            event_meaning="published epithet among the first three candidates",
+            direction="lower",
             min_n=DEFAULT_MIN_PROPORTION_CASES,
-            note=f"raw two-sided CI [{lower3:.4f}, {upper3:.4f}]" if total else "",
         ),
+        "any_candidate_recall": exact_binomial_metric(
+            p_counts["any_candidate"], p_counts["n_cases"],
+            name="b2_published_any_candidate_recall",
+            event_meaning="published epithet anywhere in the candidate list",
+            direction="lower",
+            min_n=DEFAULT_MIN_PROPORTION_CASES,
+            note="the metric the manuscript used to call 'exact match'; it is "
+                 "a recall over the candidate list, not a top-1 accuracy",
+        ),
+        "published_cases": {
+            "n_cases": p_counts["n_cases"],
+            **{k: p_counts[k] for k in ("top1", "top3", "any_candidate")},
+            "note": "cases that reproduce a published epithet",
+        },
+        "constructed_cases": {
+            "n_cases": c_counts["n_cases"],
+            **{k: c_counts[k] for k in ("top1", "top3", "any_candidate")},
+            "note": "internal-consistency group: inputs and expected forms were "
+                    "both built from the shipped rules, so these cases measure "
+                    "rule reproduction, not published-name performance",
+        },
         "engine_error_cases": engine_errors,
         "results": results,
     }
@@ -881,10 +990,15 @@ def evaluate_b2_set() -> dict:
 def evaluate_d_set() -> dict:
     """Evaluate the D-set: routing correctness.
 
-    Special: the ICNP-preemption sub-class must be 100 % correct.  That is a
-    hard per-case constraint (a wrong routing is wrong for everyone), so it
-    stays an all-or-nothing gate — but its sample size is disclosed, because
-    "3/3 correct" bounds the error rate only at ~0.63.
+    Correctness is judged on the ordered list of (code, role) pairs of the
+    ELIGIBLE paths, plus the routing status, plus the ordered (code, role)
+    pairs of the conflict-guidance entries. Comparing two sets separately —
+    codes here, roles there — accepted a case in which two paths had swapped
+    roles, which is a wrong routing for the user even though both sets match.
+
+    The ICNP-occupied sub-class keeps its 100 % hard constraint, but a 3/3
+    record is not treated as evidence for a 100 % target: the sub-class is
+    flagged insufficient evidence until it reaches the documented minimum.
     """
     from prokname.routing import route
 
@@ -902,19 +1016,30 @@ def evaluate_d_set() -> dict:
                 candidatus=case.candidatus,
                 icnp_occupied=case.icnp_occupied,
             )
-            actual_codes = [p.code for p in result.viable_paths]
-            actual_roles = [p.role for p in result.viable_paths]
+            actual = [(p.code, p.role) for p in result.eligible_paths]
+            guidance = [(p.code, p.role) for p in result.conflict_guidance]
+            expected = list(zip(case.expected_codes, case.expected_roles))
+            expected_guidance = list(
+                zip(case.expected_guidance_codes, case.expected_guidance_roles)
+            )
+            status = result.status
             error = None
         except Exception as exc:  # noqa: BLE001 — a crash is a wrong route
-            actual_codes, actual_roles = [], []
+            actual, guidance = [], []
+            expected = list(zip(case.expected_codes, case.expected_roles))
+            expected_guidance = list(
+                zip(case.expected_guidance_codes, case.expected_guidance_roles)
+            )
+            status = "engine_error"
             error = f"{type(exc).__name__}: {exc}"
             engine_errors.append({
                 "source": case.source_label, "candidatus": case.candidatus,
                 "icnp_occupied": case.icnp_occupied, "error": error,
             })
         is_correct = (
-            set(actual_codes) == set(case.expected_codes)
-            and set(actual_roles) == set(case.expected_roles)
+            actual == expected
+            and guidance == expected_guidance
+            and status == case.expected_status
         )
         correct += int(is_correct)
         if case.is_icnp_preemption:
@@ -924,8 +1049,12 @@ def evaluate_d_set() -> dict:
             "source": case.source_label,
             "candidatus": case.candidatus,
             "icnp_occupied": case.icnp_occupied,
-            "expected_codes": case.expected_codes,
-            "actual_codes": actual_codes,
+            "expected_status": case.expected_status,
+            "actual_status": status,
+            "expected_pairs": expected,
+            "actual_pairs": actual,
+            "expected_guidance_pairs": expected_guidance,
+            "actual_guidance_pairs": guidance,
             "is_icnp_preemption": case.is_icnp_preemption,
             "engine_error": error,
             "correct": is_correct,
@@ -935,15 +1064,18 @@ def evaluate_d_set() -> dict:
     preemption_metric = exact_binomial_metric(
         preemption_correct, preemption_total,
         name="d_icnp_preemption_accuracy",
-        event_meaning="routing case in the ICNP-preemption sub-class correct",
+        event_meaning="routing case in the ICNP-occupied sub-class correct",
+        direction="lower",
         min_n=DEFAULT_MIN_PROPORTION_CASES,
-        note="target is 100% (hard per-case constraint); the one-sided upper "
-             "bound shows how much error 3/3 still tolerates",
+        note="target is 100% (hard per-case constraint); below the documented "
+             "minimum the sub-class is reported as insufficient evidence",
     )
+    evidence_sufficient = preemption_total >= DEFAULT_MIN_PROPORTION_CASES
     meets = (
         preemption_total > 0
         and preemption_correct == preemption_total
         and not engine_errors
+        and evidence_sufficient
     )
     return {
         "suite": "D-set (dual-code routing)",
@@ -952,7 +1084,8 @@ def evaluate_d_set() -> dict:
         "accuracy": exact_binomial_metric(
             correct, total,
             name="d_accuracy",
-            event_meaning="viable path codes AND roles match the expected set",
+            event_meaning="ordered (code, role) pairs, status and guidance match",
+            direction="lower",
             min_n=DEFAULT_MIN_PROPORTION_CASES,
         ),
         "icnp_preemption": {
@@ -961,10 +1094,19 @@ def evaluate_d_set() -> dict:
             "accuracy": preemption_metric,
             "target": 1.0,
             "meets_target": meets,
+            "evidence_sufficient": evidence_sufficient,
+            "min_cases_for_evidence": DEFAULT_MIN_PROPORTION_CASES,
+            "status": (
+                "passed" if meets else
+                "insufficient_evidence" if evidence_sufficient is False
+                and preemption_correct == preemption_total and not engine_errors
+                else "failed"
+            ),
             "no_engine_errors": not engine_errors,
             "gate_semantics": "hard constraint: any wrong routing (or any "
-                              "routing that raises) fails the gate; it is NOT "
-                              "a sampled rate claim",
+                              "routing that raises) fails the condition; it is "
+                              "NOT a sampled rate claim, and it is not declared "
+                              "met while the sub-class is below its documented size",
         },
         "results": results,
     }
@@ -1001,49 +1143,117 @@ def evaluate_c_set(
 # ---------------------------------------------------------------------------
 
 def evaluate_gates(report: dict, *, require_complete: bool = False) -> dict:
-    """Derive the CI gate block from a full benchmark report.
+    """Derive the completion checks from a full benchmark report.
 
-    Lives here (not in the CLI) so the gate logic is unit-testable without
-    typer, and so no caller can re-implement it more leniently by accident.
+    Every suite is reported with the SAME four-part shape — status,
+    denominator, target, engine errors — instead of a bare boolean. The
+    statuses are:
 
-    `require_complete=True` is milestone mode: evidence debt fails the run too.
-    The default separates "the engine violated the target" (always blocking)
-    from "the shipped set cannot test the target" (reported, never certified).
+    ``passed``                the target was tested and met;
+    ``failed`` / ``engine_error``  the target was violated;
+    ``insufficient_evidence`` the shipped cases cannot test the target;
+    ``not_executed``          the suite was not run at all.
+
+    A boolean `passed` cannot express those four, and the old block collapsed
+    `insufficient_evidence` into `true` while a separate `b1_gate.status` said
+    the opposite in the same file. `passed` here means "nothing failed", and
+    `complete` means "nothing is untested"; only the second supports a claim.
+
+    `require_complete=True` makes an incomplete run fail (used before a
+    submission), while a routine push reports the missing evidence without
+    pretending it was verified. Nothing here ever turns an untested target
+    into a pass.
     """
-    b1_gate = report["b1_set"]["gate"]
-    b1_status = str(b1_gate.get("status", "failed"))
-    # A gate the shipped data cannot test is NOT a gate the engine failed, and
-    # conflating the two made every push red while saying nothing about the
-    # code. `require_complete` is the milestone mode: at an M-review the debt
-    # must fail, on a routine push a real violation must fail and the debt must
-    # be loud but non-blocking. Nothing here ever turns `insufficient_evidence`
-    # into a pass: it stays reported, stays non-certifying, and no claim resting
-    # on that target can be made from this run either way.
-    b1_violated = b1_status in ("failed", "engine_error")
-    evidence_debt = [name for name, status in (("b1_fnr", b1_status),)
-                     if status == "insufficient_evidence"]
-    gates = {
-        "holdout": report["a_set"]["holdout_check"]["passed"],
-        "b1_fnr": not b1_violated,
-        "d_preemption": report["d_set"]["icnp_preemption"]["meets_target"],
+    def entry(status, *, denominator=None, target=None, engine_errors=0, note=""):
+        return {
+            "status": status,
+            "denominator": denominator,
+            "target": target,
+            "engine_errors": engine_errors,
+            "evidence_sufficient": status in ("passed", "failed", "engine_error"),
+            "note": note,
+        }
+
+    a_set = report.get("a_set", {})
+    b1_set = report.get("b1_set", {})
+    b2_set = report.get("b2_set", {})
+    c_set = report.get("c_set", {})
+    d_set = report.get("d_set", {})
+
+    holdout = a_set.get("holdout_check", {})
+    holdout_ok = bool(holdout.get("passed"))
+    checks: dict[str, dict] = {
+        "holdout_integrity": entry(
+            "passed" if holdout_ok else "failed",
+            denominator=a_set.get("inference_cases"),
+            note=holdout.get("message", ""),
+        ),
     }
-    failed = [k for k, ok in gates.items() if not ok]
-    if require_complete:
-        failed += [g for g in evidence_debt if g not in failed]
+
+    b1_gate = b1_set.get("gate") or b1_set.get("criterion") or {}
+    b1_status = str(b1_gate.get("status", "failed"))
+    if b1_status not in ("passed", "failed", "engine_error", "insufficient_evidence"):
+        b1_status = "failed"
+    checks["b1_false_negative_rate"] = entry(
+        b1_status,
+        denominator=b1_gate.get("negatives"),
+        target=b1_gate.get("target_fnr"),
+        engine_errors=b1_gate.get("engine_error_cases", 0)
+        if isinstance(b1_gate.get("engine_error_cases"), int) else 0,
+        note=b1_gate.get("reason", ""),
+    )
+
+    # Suite-size targets are evidence conditions in their own right: a 17-case
+    # B2 cannot support the 300-case target even when every case passes.
+    a_total = a_set.get("total_cases")
+    checks["a_set_size"] = entry(
+        "insufficient_evidence" if (a_total or 0) < 500 else "passed",
+        denominator=a_total, target=500,
+        note="target from the per-suite expansion plan (A >= 500 cases)",
+    )
+    b2_total = b2_set.get("total_cases")
+    checks["b2_set_size"] = entry(
+        "insufficient_evidence" if (b2_total or 0) < 300 else "passed",
+        denominator=b2_total, target=300,
+        note="target from the per-suite expansion plan (B2 >= 300 cases)",
+    )
+    c_executed = str(c_set.get("execution_status", ""))
+    checks["c_comparison"] = entry(
+        "not_executed" if c_executed not in ("executed",) else "passed",
+        denominator=c_set.get("candidate_counts", {}).get("n_cases"),
+        target=200,
+        note=c_set.get("execution_note", "the C suite was not executed"),
+    )
+    d_pre = d_set.get("icnp_preemption", {})
+    checks["d_preemption"] = entry(
+        str(d_pre.get("status", "failed")),
+        denominator=d_pre.get("total"),
+        target=d_pre.get("target"),
+        engine_errors=len(d_set.get("engine_error_cases", [])),
+        note=d_pre.get("gate_semantics", ""),
+    )
+
+    failed = [k for k, v in checks.items() if v["status"] in ("failed", "engine_error")]
+    evidence_debt = [
+        k for k, v in checks.items()
+        if v["status"] in ("insufficient_evidence", "not_executed")
+    ]
+    passed = not failed and not (require_complete and evidence_debt)
+    blocking = list(failed) + (evidence_debt if require_complete else [])
     return {
-        "gates": gates,
-        "passed": not failed,
+        "checks": checks,
+        "passed": passed,
+        "complete": not failed and not evidence_debt,
         "failed": failed,
-        "b1_gate_status": b1_status,
         "evidence_debt": evidence_debt,
+        "blocking": blocking,
         "require_complete": bool(require_complete),
-        "b1_gate_detail": b1_gate,
         "note": (
-            "gate statuses: `failed` / `engine_error` = the engine violated the "
-            "target, blocks the run. `insufficient_evidence` = the shipped set "
-            "cannot test the target, so it is NOT certified and NOT a pass; it "
-            "blocks only with require_complete=True (milestone mode). "
-            "The benchmark never certifies a target it cannot test."
+            "Statuses: `passed` = tested and met; `failed` / `engine_error` = "
+            "violated; `insufficient_evidence` = the shipped cases cannot test "
+            "the target; `not_executed` = the suite did not run. Only `complete` "
+            "supports a performance claim. `passed` means no target was "
+            "violated; with require_complete=True an incomplete run also fails."
         ),
     }
 
@@ -1069,7 +1279,7 @@ def run_full_benchmark(
 
     ``require_complete`` is milestone mode for the exit-code gates (see
     :func:`evaluate_gates`). It is resolved *here*, inside the report, so the
-    ``gates_summary`` a reader quotes and the exit code CI sees are the same
+    ``checks_summary`` a reader quotes and the exit code CI sees are the same
     single evaluation — the CLI used to call evaluate_gates() a second time,
     which let a report written with one verdict drive an exit code computed
     under different rules.
@@ -1127,6 +1337,6 @@ def run_full_benchmark(
         ),
         "d_set": evaluate_d_set(),
     }
-    report["gates_summary"] = evaluate_gates(report,
+    report["checks_summary"] = evaluate_gates(report,
                                              require_complete=require_complete)
     return report

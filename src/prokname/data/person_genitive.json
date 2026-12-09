@@ -1,15 +1,15 @@
 {
   "_meta": {
-    "version": "0.2.0-m0",
+    "version": "0.2.0-draft",
     "asset_kind": "latinization declension paradigm -> genitive ending (one-dimensional model)",
-    "status": "M0 draft. The genitive ending of a person-derived epithet is decided by the DECLENSION PARADIGM the surname was latinized into — not by the honoured person's sex and not by the stem's final letter. Only 'surnames' entries (each anchored to a published LPSN epithet) may be used to assert compliance; paradigm/defaults entries yield a proposal that is always flagged needs_review / compliant=None.",
+    "status": "draft. The genitive ending of a person-derived epithet is decided by the DECLENSION PARADIGM the surname was latinized into — not by the honoured person's sex and not by the stem's final letter. Only 'surnames' entries (each anchored to a published LPSN epithet) may be used to assert compliance; paradigm/defaults entries yield a proposal that is always flagged needs_review / compliant=None.",
     "provenance": [
       "ICNP (2022) orthography rules on specific epithets formed from personal names: genitive of a latinized surname; the ending follows the paradigm chosen by the latinizer (-ius -> -ii, -a -> -ae, 3rd-declension -er -> -i).",
       "LPSN (lpsn.dsmz.de) published epithets, cited per entry as 'lpsn_instances'.",
       "The 2x2 'person gender x stem-final letter' table got 3 of 6 real names wrong (Burgdorfer -> burgdorferi, Hensel -> henselae, Gordon -> gordonae)."
     ],
-    "why_the_2x2_table_was_wrong": "female_consonant_stem='iae' is correct only when the surname was latinized as a 1st-declension noun in -ia; the general 1st-declension ending is -ae, which applies to MALE honourees too (Hensel -> henselae, Gordon -> gordonae). Male consonant stems are not always -ii either (Burgdorfer -> burgdorferi). Gender therefore does not select the ending; the paradigm does, and the paradigm is only knowable from the published name.",
-    "counter_example_anchoring_the_v1_3_fix": "Shigella boydii: feminine genus + male person -> boydii (a genitive noun does not decline with the genus gender).",
+    "why_the_2x2_table_was_wrong": "The 2x2 table assumed that the honoured person's sex selects the ending. It does not: the ending follows the declension the surname was latinized into. A surname latinized as a 1st-declension noun in -a takes -ae whether the honouree is male (Kakuo Kitahara -> kitaharae, LPSN: 'N.L. gen. masc. n.') or female (Diane M. Hensel -> henselae, 'N.L. gen. fem. n.'; Ruth E. Gordon -> gordonae). Second-declension -ius/-us surnames take -ii (Boyd -> boydii), and -er surnames are treated as 3rd declension and take -i (Burgdorfer -> burgdorferi). Sex and stem-final letter are therefore not the deciding variables; the published paradigm is.",
+    "counter_example_anchoring_the_v1_3_fix": "Two independent counter-examples are needed and are kept separate. Oenococcus kitaharae: MALE honouree + -ae, so the honouree's sex does not select the ending. Shigella boydii: feminine GENUS + male honouree + -ii, so a genitive noun does not decline with the genus gender (the earlier claim that henselae/gordonae were male honourees was wrong; both honour women and were re-checked against LPSN on 2026-12-09).",
     "how_to_extend": "add the latinized surname (lowercase, latinized as by engine/orthography.latinize) with its paradigm, the published epithet and the source; set verified=true only with a published instance."
   },
   "paradigms": {
@@ -19,9 +19,9 @@
       "depends_on_person_gender": false,
       "verified": true,
       "lpsn_instances": [
-        { "name": "Bartonella henselae", "honoured": "Hensel", "person_gender": "male" },
-        { "name": "Mycobacterium gordonae", "honoured": "Gordon", "person_gender": "male" },
-        { "name": "Oenococcus kitaharae", "honoured": "Kitahara", "person_gender": "male" }
+        { "name": "Oenococcus kitaharae", "honoured": "Kitahara", "person_gender": "male", "lpsn_gender_of_epithet": "masc.", "lpsn_source": "https://lpsn.dsmz.de/species/oenococcus-kitaharae" },
+        { "name": "Bartonella henselae", "honoured": "Hensel", "person_gender": "female", "lpsn_gender_of_epithet": "fem.", "lpsn_source": "https://lpsn.dsmz.de/species/bartonella-henselae" },
+        { "name": "Mycobacterium gordonae", "honoured": "Gordon", "person_gender": "female", "lpsn_gender_of_epithet": "fem.", "lpsn_source": "https://lpsn.dsmz.de/species/mycobacterium-gordonae" }
       ]
     },
     "second_declension_ius": {
@@ -73,9 +73,9 @@
   "surnames": {
     "boyd": { "paradigm": "second_declension_ius", "verified": true, "source": "LPSN Shigella boydii" },
     "delbrueck": { "paradigm": "second_declension_ius", "verified": true, "source": "LPSN Lactobacillus delbrueckii" },
-    "hensel": { "paradigm": "first_declension_a", "verified": true, "source": "LPSN Bartonella henselae (MALE honouree, -ae ending)" },
-    "gordon": { "paradigm": "first_declension_a", "verified": true, "source": "LPSN Mycobacterium gordonae (MALE honouree, -ae ending)" },
-    "kitahara": { "paradigm": "first_declension_a", "verified": true, "source": "LPSN Oenococcus kitaharae" },
+    "hensel": { "paradigm": "first_declension_a", "verified": true, "source": "LPSN Bartonella henselae — Diane M. Hensel, female honouree, 'N.L. gen. fem. n.'" },
+    "gordon": { "paradigm": "first_declension_a", "verified": true, "source": "LPSN Mycobacterium gordonae — Ruth E. Gordon, female honouree, 'N.L. gen. fem. n.'" },
+    "kitahara": { "paradigm": "first_declension_a", "verified": true, "source": "LPSN Oenococcus kitaharae — Kakuo Kitahara, MALE honouree, 'N.L. gen. masc. n.'; the counter-example showing that sex does not select the ending" },
     "burgdorfer": { "paradigm": "third_declension_er", "verified": true, "source": "LPSN Borrelia burgdorferi" },
     "stutzer": { "paradigm": "third_declension_er", "verified": true, "source": "LPSN Pseudomonas stutzeri" },
     "koser": { "paradigm": "third_declension_er", "verified": true, "source": "LPSN Citrobacter koseri" },
@@ -111,7 +111,7 @@
       "if_surname_ends_with": "consonant",
       "paradigm": "second_declension_ius",
       "verified": false,
-      "note": "most common historical latinization for consonant-final surnames; a PROPOSAL only (Hensel/Gordon are the documented counter-examples -> -ae)"
+      "note": "most common historical latinization for consonant-final surnames; a PROPOSAL only (Kitahara is the documented male counter-example that takes -ae after a 1st-declension latinization)"
     },
     {
       "id": "female_consonant_surname_default",
@@ -128,7 +128,7 @@
       "acceptable_pair": ["i", "ii"],
       "applies_when": "the surname is NOT attested in 'surnames' with verified:true",
       "never_overrides": "an attested published form (an attested mismatch is reported as non-compliant, with the tolerance named in the note)",
-      "status": "grading tolerance for benchmark B2; M0 list"
+      "status": "grading tolerance for benchmark B2; review list"
     },
     "double_consonants": "tolerate single/doubled consonant spelling variants where LPSN records both (documentation only — not consumed by the engine)"
   },
@@ -136,15 +136,15 @@
     { "name": "Shigella boydii", "person_gender": "male", "paradigm": "second_declension_ius", "source": "LPSN" },
     { "name": "Lactobacillus delbrueckii", "person_gender": "male", "paradigm": "second_declension_ius", "source": "LPSN" },
     { "name": "Borrelia burgdorferi", "person_gender": "male", "paradigm": "third_declension_er", "source": "LPSN" },
-    { "name": "Bartonella henselae", "person_gender": "male", "paradigm": "first_declension_a", "source": "LPSN" },
-    { "name": "Mycobacterium gordonae", "person_gender": "male", "paradigm": "first_declension_a", "source": "LPSN" },
+    { "name": "Oenococcus kitaharae", "person_gender": "male", "paradigm": "first_declension_a", "source": "LPSN (N.L. gen. masc. n.); male honouree taking -ae" },
+    { "name": "Bartonella henselae", "person_gender": "female", "paradigm": "first_declension_a", "source": "LPSN (N.L. gen. fem. n.; Diane M. Hensel)" },
+    { "name": "Mycobacterium gordonae", "person_gender": "female", "paradigm": "first_declension_a", "source": "LPSN (N.L. gen. fem. n.; Ruth E. Gordon)" },
     { "name": "Coxiella burnetii", "person_gender": "male", "paradigm": "second_declension_ius", "source": "LPSN" },
     { "name": "Rickettsia rickettsii", "person_gender": "male", "paradigm": "second_declension_ius", "source": "LPSN" },
     { "name": "Lactobacillus werkmanii", "person_gender": "male", "paradigm": "second_declension_ius", "source": "LPSN" }
   ],
   "pending_examples": [
-    { "wanted": "one real LPSN epithet whose surname was latinized as 1st-declension -ia (-iae)", "task": "M0 sign-off; until then the first_declension_ia paradigm stays verified:false and any value taken from it is needs_review" },
-    { "wanted": "one real LPSN epithet honouring a WOMAN", "task": "M0 sign-off — the engine no longer assumes the ending depends on the honoured person's sex, so this only has to confirm that claim" },
-    { "wanted": "an LPSN instance for the 3rd-declension -is paradigm", "task": "M0 sign-off" }
+    { "wanted": "one real LPSN epithet whose surname was latinized as 1st-declension -ia (-iae)", "task": "expert sign-off; until then the first_declension_ia paradigm stays verified:false and any value taken from it is needs_review" },
+    { "wanted": "an LPSN instance for the 3rd-declension -is paradigm", "task": "expert sign-off" }
   ]
 }

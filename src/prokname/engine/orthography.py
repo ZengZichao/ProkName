@@ -102,6 +102,34 @@ def split_ending(word: str, ending: str) -> list[str]:
     return [c for c in candidates if c]
 
 
+def orthography_issues(word: str) -> list[str]:
+    """Machine-readable orthography defects, in a stable order.
+
+    The codes are the contract: `uppercase`, `non_latin`, `empty`. A caller
+    that needs a boolean uses orthography_ok(); a caller that renders a message
+    uses orthography_warnings().
+    """
+    issues: list[str] = []
+    if word != word.lower():
+        issues.append("uppercase")
+    if any(not ("a" <= ch <= "z") for ch in word.lower()):
+        issues.append("non_latin")
+    if not latinize(word):
+        issues.append("empty")
+    return issues
+
+
+def orthography_ok(word: str) -> bool:
+    """True only for a non-empty, lowercase, Latin-letter word.
+
+    This is the input-side half of the compliance contract: cleaning a name up
+    (dropping a hyphen, transliterating a diacritic) and then judging the
+    cleaned form is a separate observation and must not be reported as a
+    verdict on the raw input.
+    """
+    return not orthography_issues(word)
+
+
 def orthography_warnings(word: str) -> list[str]:
     """Orthographic problems detectable from spelling alone."""
     warnings: list[str] = []

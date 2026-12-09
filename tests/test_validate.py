@@ -21,10 +21,18 @@ def test_boydiae_for_male_person_is_noncompliant_regardless_of_genus():
     assert any("genus gender is irrelevant" in w for w in r.warnings)
 
 
-def test_person_without_person_gender_needs_review():
+def test_attested_surname_does_not_require_person_gender():
+    """The attested paradigm decides the ending, so asking for the honoured
+    person's sex was a spurious input requirement for these names."""
     r = validate_agreement("Shigella", "boydii", "person")
+    assert r.compliant is True
+    assert not any("person_gender" in w for w in r.warnings)
+
+
+def test_unattested_surname_without_person_gender_needs_review():
+    r = validate_agreement("Escherichia", "smithiae", "person")
     assert r.compliant is None
-    assert any("person_gender" in w for w in r.warnings)
+    assert r.needs_review is True
 
 
 def test_delbrueckii_with_diacritic_source_is_latinized():
@@ -141,10 +149,22 @@ def test_participles_and_common_gender_adjectives_are_not_misjudged():
 
 def test_place_adjective_paradigms_beyond_ensis():
     """M2: 'place' used to mean -ensis only, so Thermus aquaticus and
-    Lactobacillus helveticus were reported as violations."""
+    Lactobacillus helveticus were reported as violations. Both genera are
+    verified lexicon entries, so the corrected formations are asserted."""
     assert validate_agreement("Thermus", "aquaticus", "place").compliant is True
     assert validate_agreement("Lactobacillus", "helveticus", "place").compliant is True
-    assert validate_agreement("Rhodopseudomonas", "palustris", "place").compliant is True
+    # Xanthomonas is in the verified lexicon; -is serves m and f.
+    assert validate_agreement("Xanthomonas", "campestris", "place").compliant is True
+
+
+def test_inferred_gender_supports_no_compliance_verdict():
+    """Rhodopseudomonas is not in the lexicon: the form matches the inferred
+    gender, but the premise is an inference, so the verdict is None. This is
+    the path that used to return compliant=True with needs_review=False."""
+    r = validate_agreement("Rhodopseudomonas", "palustris", "place")
+    assert r.agreement is True
+    assert r.evidence_verified is False
+    assert r.compliant is None and r.needs_review is True
 
 
 # --------------------------------------------------- prohibited combinations (B2)
@@ -189,20 +209,52 @@ def test_unattested_person_ending_is_needs_review():
     assert r.compliant is None and r.needs_review is True
 
 
-def test_i_ii_variant_tolerance_branch_is_reachable():
-    """M1: the branch used to be dead code; -i is now a populated ending."""
-    accepted = validate_agreement(
+def test_i_ii_variant_tolerance_is_never_a_compliance_verdict():
+    """The tolerance says "the pair cannot be refuted"; it does not say the
+    spelling is attested. It used to return compliant=True and was described
+    as a benchmark-oriented exception — a scoring tolerance may not become a
+    nomenclatural ruling."""
+    variant = validate_agreement(
         "Escherichia", "smithi", "person", person_gender="male"
     )
-    assert accepted.compliant is True
-    assert any("variant" in w for w in accepted.warnings)
-    # …but an attested published form is not overridable by the tolerance.
+    assert variant.compliant is None
+    assert variant.needs_review is True
+    assert any("variant" in w for w in variant.warnings)
+    # …and an attested published form is not overridable by the tolerance.
     attested = validate_agreement(
         "Borrelia", "burgdorferii", "person", person_gender="male"
     )
     assert attested.compliant is False
 
 
-def test_hyphenated_epithet_warns():
+def test_hyphenated_epithet_warns_and_carries_no_verdict():
+    """The warning used to sit on a result that still said compliant=True for
+    the cleaned-up string. The raw input is not a valid epithet, so it cannot
+    receive a compliance verdict."""
     r = validate_agreement("Klebsiella", "michigan-ensis", "place")
     assert any("non-Latin" in w for w in r.warnings)
+    assert r.orthography_ok is False
+    assert r.agreement is True          # the cleaned form does agree
+    assert r.compliant is None          # …but the input is not assertable
+
+
+def test_digit_in_epithet_carries_no_verdict():
+    r = validate_agreement("Bacillus", "michiganensis2", "place")
+    assert r.orthography_ok is False
+    assert r.compliant is None
+
+
+def test_unverified_formation_cannot_assert_agreement():
+    """origin_inus is shipped as a proposal; a match on it is reported as
+    agreement without a compliance verdict (M3.2)."""
+    r = validate_agreement("Bacillus", "washingtoninus", "place")
+    assert r.agreement is True
+    assert r.evidence_verified is False
+    assert r.compliant is None
+    assert any("origin_inus" in w for w in r.warnings)
+
+
+def test_bare_ending_person_input_is_a_review_not_a_crash():
+    for epithet in ("i", "ii", "ae", "iae"):
+        r = validate_agreement("Bacillus", epithet, "person", person_gender="male")
+        assert r.compliant is None and r.needs_review is True

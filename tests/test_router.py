@@ -1,11 +1,18 @@
 """Unit tests: dual-code routing.
 
-Review defects covered:
-- The ICNP-priority premise is community practice, not an article of
-  either code → the pre-empted route must keep the SeqCode option visible and
-  must label the advice with its provenance and as-of date.
-- §6 routing row: `source == "unknown"` used to return an empty `viable_paths`
-  that callers indexed → a well-defined entry plus a nullable accessor.
+The router answers two different questions and they are kept apart:
+
+* ``eligible_paths`` — how may THIS taxon be named? (the routing answer)
+* ``conflict_guidance`` — what is already known about a name that exists?
+  (an advisory note, never a route for the new taxon)
+
+They used to share one list, so a MAG whose name was already taken appeared to
+have an "ICNP path". ``status`` says which situation the result is in:
+``routed`` / ``needs_source`` / ``conflict`` / ``needs_review``.
+
+The ICNP-priority premise is community practice, not an article of either code;
+the guidance keeps the SeqCode option visible and labels the advice with its
+provenance and as-of date.
 """
 
 import itertools
@@ -26,44 +33,48 @@ ALL_ROUTING_INPUTS = list(itertools.product(
 
 
 def test_unknown_source_asks_first_but_stays_indexable():
-    """§6 defect: never hand callers an empty list they index with [0]."""
+    """Never hand callers an empty list they index with [0]."""
     r = route("unknown")
     assert any("specify" in w for w in r.warnings)
-    assert len(r.viable_paths) == 1
-    gate = r.viable_paths[0]
-    assert gate.role == "needs-source"
-    assert gate.code == "unknown", "must not read as a recommended code path"
-    assert any("until the data source is known" in t for t in gate.tradeoffs)
-    # the guarded accessor is the documented way to read "maybe nothing"
-    assert r.primary_path is gate
+    assert r.status == "needs_source"
+    assert len(r.eligible_paths) == 1
+    entry = r.eligible_paths[0]
+    assert entry.role == "needs-source"
+    assert entry.code == "unknown", "must not read as a recommended code path"
+    assert any("until the data source is known" in t for t in entry.tradeoffs)
+    assert r.primary_path is entry
     assert r.path_for("ICNP") is None
     assert r.path_for("SeqCode") is None
 
 
 def test_primary_path_is_none_only_when_there_is_really_no_path():
-    """`primary_path` must be a total function (no IndexError possible)."""
     r = route("pure_culture", icnp_occupied=False)
-    assert r.primary_path is r.viable_paths[0]
+    assert r.primary_path is r.eligible_paths[0]
 
 
-def test_icnp_preemption_keeps_both_codes_visible():
-    """the target is occupied under ICNP — guidance, not a hidden path."""
+def test_icnp_occupancy_is_guidance_not_a_route():
+    """An occupied name leaves NO eligible path; the advice is separate."""
     r = route(RouteSource.MAG, icnp_occupied=True)
-    roles = {p.role for p in r.viable_paths}
-    assert roles == {"conflict-guidance"}
-    codes = [p.code for p in r.viable_paths]
-    assert codes == ["ICNP", "SeqCode"], "ICNP guidance first, SeqCode kept"
+    assert r.status == "conflict"
+    assert r.eligible_paths == [], (
+        "a name that is already taken is not a routing option for a new taxon"
+    )
+    assert [p.role for p in r.conflict_guidance] == [
+        "conflict-guidance", "conflict-guidance"
+    ]
+    assert [p.code for p in r.conflict_guidance] == ["ICNP", "SeqCode"], (
+        "ICNP guidance first, SeqCode kept visible"
+    )
     assert any("pre-emption" in w for w in r.warnings)
-    # the advice may not be phrased as a code requirement
     joined = " ".join(r.warnings)
     assert "not a code requirement" in joined
     assert "dual-listing" in joined
-    for path in r.viable_paths:
+    for path in r.conflict_guidance:
         assert path.provenance == PREEMPTION_PROVENANCE
-    seqcode = r.path_for("SeqCode")
+    seqcode = r.conflict_guidance[1]
     assert any("legally reachable" in t for t in seqcode.tradeoffs)
     assert any("curator" in t.lower() for t in seqcode.tradeoffs)
-    icnp = r.path_for("ICNP")
+    icnp = r.conflict_guidance[0]
     assert any("no sequence-only type route" in t for t in icnp.tradeoffs)
 
 
@@ -73,9 +84,6 @@ def test_preemption_provenance_names_what_was_checked_and_what_was_not():
     assert "pending expert sign-off" in PREEMPTION_PROVENANCE
     assert "seqcode-documentation" in PREEMPTION_PROVENANCE
     assert "not an article of" in PREEMPTION_PROVENANCE.lower()
-    # The contract asks for the provenance of the ADVICE to be explicit in the user
-    # visible string, not only in the module docstring: it is community
-    # practice / registration advice, not a code requirement, dated as-of.
     assert "community practice" in PREEMPTION_PROVENANCE
     assert "not a code requirement" in PREEMPTION_PROVENANCE
     assert "recognises ICNP priority" not in PREEMPTION_PROVENANCE
@@ -86,137 +94,132 @@ def test_preemption_provenance_names_what_was_checked_and_what_was_not():
     assert "not a code requirement" in ICNP_OCCUPANCY_NOTE
 
 
-def test_unknown_source_still_surfaces_the_preemption_signal():
-    """The routing signal contract must survive the rewrite."""
+def test_unknown_source_with_occupancy_reports_the_conflict():
+    """The routing signal must survive the unknown-source branch."""
     r = route("unknown", icnp_occupied=True)
     joined = " ".join(r.warnings)
     assert "ICNP pre-emption" in joined
     assert "occupied" in joined
-    assert r.path_for("SeqCode") is not None
-    assert r.viable_paths[0].role == "needs-source"
+    assert r.status == "conflict"
+    assert r.eligible_paths == []
+    assert [p.code for p in r.conflict_guidance] == ["ICNP", "SeqCode"]
 
 
 def test_pure_culture_yields_both_paths_with_tradeoffs():
     r = route("pure_culture", icnp_occupied=False)
-    codes = {p.code: p for p in r.viable_paths}
+    codes = {p.code: p for p in r.eligible_paths}
     assert set(codes) == {"ICNP", "SeqCode"}
     assert codes["ICNP"].role == "default"
     assert codes["SeqCode"].role == "alternative"
     assert any("type strain" in t for t in codes["ICNP"].tradeoffs)
     assert any("also accepts cultured" in t for t in codes["SeqCode"].tradeoffs)
+    assert r.status == "routed"
 
 
 def test_mag_routes_seqcode_only():
     r = route("MAG", icnp_occupied=False)
-    assert len(r.viable_paths) == 1
-    assert r.viable_paths[0].code == "SeqCode"
-    assert r.viable_paths[0].role == "only-viable"
-    assert any("completeness" in t for t in r.viable_paths[0].tradeoffs)
+    assert len(r.eligible_paths) == 1
+    assert r.eligible_paths[0].code == "SeqCode"
+    assert r.eligible_paths[0].role == "only-viable"
+    assert any("completeness" in t for t in r.eligible_paths[0].tradeoffs)
 
 
 def test_candidatus_mentions_roman_prefix_formatting():
     r = route("MAG", candidatus=True, icnp_occupied=False)
-    assert any("roman" in t for t in r.viable_paths[0].tradeoffs)
+    assert any("roman" in t for t in r.eligible_paths[0].tradeoffs)
+
+
+def test_contradictory_pure_culture_candidatus_is_not_resolved_silently():
+    """A warning followed by a single definitive path hid the contradiction."""
+    r = route("pure_culture", candidatus=True, icnp_occupied=False)
+    assert r.status == "needs_review"
+    assert [(p.code, p.role) for p in r.eligible_paths] == [
+        ("ICNP", "needs-clarification"),
+        ("SeqCode", "needs-clarification"),
+    ]
+    assert any("contradictory input" in w for w in r.warnings)
 
 
 def test_unchecked_occupancy_yields_provisional_paths():
     r = route("MAG", icnp_occupied=None)
     assert any("provisional" in w for w in r.warnings)
-    assert r.viable_paths  # still shows the path, with the warning
-    assert all(p.provenance == "" for p in r.viable_paths), (
+    assert r.eligible_paths
+    assert all(p.provenance == "" for p in r.eligible_paths), (
         "only the pre-emption advice carries a provenance string"
     )
 
 
-def test_viable_paths_serialise_provenance_only_when_present():
+def test_guidance_serialises_provenance_only_when_present():
     r = route("MAG", icnp_occupied=True)
-    payloads = r.as_dict()["viable_paths"]
+    payloads = r.as_dict()["conflict_guidance"]
     assert all("provenance" in p for p in payloads)
-    plain = route("MAG", icnp_occupied=False).as_dict()["viable_paths"]
+    plain = route("MAG", icnp_occupied=False).as_dict()["eligible_paths"]
     assert all("provenance" not in p for p in plain), (
         "an unremarkable path must not carry an empty provenance key"
     )
 
 
-def test_gtdp_boundary_always_noted():
+def test_gtdb_boundary_always_noted():
     for src in ("pure_culture", "MAG", "SAG"):
         assert any("GTDB" in n for n in route(src).notes)
 
 
 # --------------------------------------------------------------------------- #
-# Structural invariants over the whole input space (IndexError + guidance loss)
+# Structural invariants over the whole input space
 # --------------------------------------------------------------------------- #
 
 
 @pytest.mark.parametrize("source,candidatus,occupied", ALL_ROUTING_INPUTS)
-def test_no_routing_input_yields_an_indexable_empty_result(source, candidatus, occupied):
-    """Every (source x candidatus x occupancy) combination is safe to index.
-
-    the LPSN status label vocabulary"unknown"` returned an empty
-    `viable_paths` that callers indexed. Rather than trusting the branch
-    structure, this enumerates the full input space and requires a
-    well-defined first path from both the raw list and `primary_path`.
-    """
+def test_every_routing_input_has_a_well_defined_shape(source, candidatus, occupied):
     r = route(source, candidatus=candidatus, icnp_occupied=occupied)
-    assert r.viable_paths, f"empty viable_paths for {source}/{candidatus}/{occupied}"
-    assert r.primary_path is r.viable_paths[0]
-    assert r.as_dict()["viable_paths"][0]["code"] == r.viable_paths[0].code
-    assert all(p.role for p in r.viable_paths), "a path may not have an empty role"
+    assert r.status in ("routed", "needs_source", "conflict", "needs_review")
+    if r.status == "conflict":
+        assert r.eligible_paths == []
+        assert r.primary_path is None
+    else:
+        assert r.eligible_paths, f"no eligible path for {source}/{candidatus}/{occupied}"
+        assert r.primary_path is r.eligible_paths[0]
+    assert all(p.role for p in r.eligible_paths + r.conflict_guidance)
+    payload = r.as_dict()
+    assert "eligible_paths" in payload and "conflict_guidance" in payload
+    assert payload["status"] == r.status
 
 
 def test_emitted_roles_stay_inside_the_declared_vocabulary():
-    """`presentation/decision.py` styles roles by exact string; drift must fail here."""
+    """`presentation/decision.py` styles roles by exact string; drift fails here."""
     emitted: set[str] = set()
     for source, candidatus, occupied in ALL_ROUTING_INPUTS:
         r = route(source, candidatus=candidatus, icnp_occupied=occupied)
-        emitted |= {p.role for p in r.viable_paths}
+        emitted |= {p.role for p in r.eligible_paths + r.conflict_guidance}
     assert emitted <= ROUTE_ROLES, f"undocumented role(s): {emitted - ROUTE_ROLES}"
     assert emitted == ROUTE_ROLES, (
         f"declared but never emitted: {ROUTE_ROLES - emitted}"
     )
-    # the four roles decision.py maps explicitly must keep their spelling
     assert {"default", "alternative", "only-viable", "conflict-guidance"} <= emitted
 
 
 def test_only_viable_is_never_simultaneously_the_default_route():
-    """MAG/SAG/Candidatus = SeqCode-only is a CONSTRAINT, not a green 'recommended'.
-
-    decision.py renders `only-viable` as a warning colour and reserves
-    COLOR_SUCCESS for `default`; the router must not muddy that by emitting
-    the two together, or by presenting an ICNP path for a sequence-only type.
-    """
+    """MAG/SAG/Candidatus = SeqCode-only is a CONSTRAINT, not a green 'recommended'."""
     for source, candidatus in (("MAG", False), ("SAG", False), ("MAG", True),
                                ("SAG", True)):
         r = route(source, candidatus=candidatus, icnp_occupied=False)
-        roles = {p.role for p in r.viable_paths}
+        roles = {p.role for p in r.eligible_paths}
         assert roles == {"only-viable"}
-        assert [p.code for p in r.viable_paths] == ["SeqCode"]
-        assert all(p.provenance == "" for p in r.viable_paths), (
-            "an ordinary path carries no pre-emption provenance"
-        )
-    # `default` belongs to the unencumbered pure-culture ICNP route only
-    assert {p.role for p in route("pure_culture", icnp_occupied=False).viable_paths} == {
+        assert [p.code for p in r.eligible_paths] == ["SeqCode"]
+        assert all(p.provenance == "" for p in r.eligible_paths)
+    assert {p.role for p in route("pure_culture", icnp_occupied=False).eligible_paths} == {
         "default", "alternative"
     }
 
 
-def test_preempted_route_never_sells_a_seqcode_name_as_clean():
-    """Guard: the SeqCode option stays visible WITH its warning attached.
-
-    Keeping the path visible is only correct if the dual-listing cost and the
-    provenance ride along — otherwise the router would be recommending coining
-    a SeqCode name for an ICNP-occupied target, which is the failure mode this
-    contract exists to prevent.
-    """
+def test_preempted_seqcode_guidance_carries_its_warning():
+    """Keeping the SeqCode entry visible is only correct with the cost attached."""
     for source in ("pure_culture", "MAG", "SAG"):
         r = route(source, icnp_occupied=True)
-        seqcode = r.path_for("SeqCode")
-        assert seqcode is not None, "the SeqCode option may not be hidden"
-        assert seqcode.role == "conflict-guidance", (
-            "a preempted SeqCode entry is guidance, never a recommended path"
-        )
+        seqcode = next(p for p in r.conflict_guidance if p.code == "SeqCode")
+        assert seqcode.role == "conflict-guidance"
         assert seqcode.provenance == PREEMPTION_PROVENANCE
         joined = " ".join(seqcode.tradeoffs)
         assert "dual listing" in joined or "dual-listing" in joined
         assert "legally reachable" in joined
-        assert r.viable_paths[0].code == "ICNP", "conflict guidance comes first"
+        assert r.conflict_guidance[0].code == "ICNP", "conflict guidance comes first"

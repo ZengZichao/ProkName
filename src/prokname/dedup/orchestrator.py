@@ -61,6 +61,7 @@ def check_name(
     max_distance: int = 2,
     near_match_mode: str = "whole",
     use_cache: bool = True,
+    max_cache_age_days: int | None = None,
 ) -> CheckReport:
     """Run the two-tier check for a candidate name and adjudicate.
 
@@ -70,7 +71,9 @@ def check_name(
     GNmatcher-inspired: inflectional endings stripped, tight distance 1),
     or "both" (union of the two, keeping the smallest distance per hit).
 
-    use_cache=False skips both reading and writing the query cache; the
+    use_cache=False skips both reading and writing the query cache;
+    `max_cache_age_days` overrides the cache TTL for this call (0 forces a
+    fresh query, which is what a name-availability task should use). The
     default keeps the rate-limit budget behaviour, but cached answers are
     bound to the network state that produced them: an
     offline run never replays an online result, so `not_found` obtained while
@@ -85,8 +88,15 @@ def check_name(
     )
 
     report.sources = []
+    cache_kwargs = (
+        {} if max_cache_age_days is None
+        else {"max_age_days": max_cache_age_days}
+    )
     for adapter, source_name, tier in _ADAPTERS:
-        cached = cache_get(source_name, name, online=online) if use_cache else None
+        cached = (
+            cache_get(source_name, name, online=online, **cache_kwargs)
+            if use_cache else None
+        )
         if cached is not None:
             result = SourceResult.from_dict(
                 cached, default_name=source_name.upper(), default_tier=tier,
@@ -96,7 +106,7 @@ def check_name(
             report.sources.append(result)
         else:
             if not online and use_cache and cache_get(
-                source_name, name, online=True
+                source_name, name, online=True, **cache_kwargs
             ) is not None:
                 # Honesty about the refusal: an online answer IS cached, but
                 # replaying it here would let an offline run inherit an
@@ -179,15 +189,29 @@ def check_name(
                 f"near-match corpus contains only {len(corpus)} names — absence "
                 "of hits is not evidence of absence"
             )
-        zero_core = [m for m in report.near_matches if m.distance == 0]
-        if zero_core:
+        related = [
+            m for m in report.near_matches if m.relation != "orthographic"
+        ]
+        if related:
             report.warnings.append(
-                "near-match hit(s) at distance 0 share the binomial core of "
-                "this query (infrasubspecific or 'Candidatus' entries in the "
-                "corpus): "
-                + ", ".join(m.corpus_name for m in zero_core[:5])
-                + " — warning only, not a ruling"
+                "hit(s) that are the same binomial's infraspecific form or a "
+                "shared binomial core, not confusable spellings: "
+                + ", ".join(
+                    f"{m.corpus_name} [{m.relation}]" for m in related[:5]
+                )
+                + " — reported separately and not counted as parahomonyms"
             )
+        report.near_match_relations = {
+            "orthographic": sum(
+                1 for m in report.near_matches if m.relation == "orthographic"
+            ),
+            "infraspecific": sum(
+                1 for m in report.near_matches if m.relation == "infraspecific"
+            ),
+            "same_core_binomial": sum(
+                1 for m in report.near_matches if m.relation == "same_core_binomial"
+            ),
+        }
 
     report.verdict = adjudicate(report)
     if report.verdict in (Verdict.NO_CLEAR_CONFLICT, Verdict.VERIFY_WARNING):
@@ -236,8 +260,12 @@ def adjudicate(report: CheckReport) -> Verdict:
     if any(s.status in NON_RULING_STATUSES for s in authorities):
         return Verdict.BLOCKED
 
-    if report.near_matches:
+    if any(m.relation == "orthographic" for m in report.near_matches):
         return Verdict.PARAHOMONYM_WARNING
+    if report.near_matches:
+        # Same binomial, different rank marker: a relation to report, not a
+        # confusable spelling. It warns and is never called a parahomonym.
+        return Verdict.VERIFY_WARNING
 
     # Anything that merely flags usage — reference hits, or an authority
     # record that does NOT occupy the name (variant / in preparation /

@@ -129,10 +129,16 @@ def test_corrected_decidable_macro_f1_is_not_the_ghost_number():
 
 
 def test_refusal_stays_visible_in_its_own_fields():
+    """Undetermined gender, engine review flag and verified coverage are three
+    facts, and the report keeps them in three fields. The old single
+    `needs_review_rate` counted only "no gender assigned" (1/59) while the
+    engine flagged every inference (59/59)."""
     report = evaluator.evaluate_a_set(n_resamples=200)
     eng = report["a_inference"]["engine"]
-    assert eng["needs_review_rate"]["n"] > 0
-    assert eng["needs_review_rate"]["interval"] is not None
+    assert eng["gender_undetermined_rate"]["n"] > 0
+    assert eng["gender_undetermined_rate"]["interval"] is not None
+    assert eng["review_flag_rate"]["events"] == report["inference_cases"]
+    assert eng["verified_decision_coverage"]["events"] == 0
     assert eng["abstention_evidence"]["insufficient_evidence"] is True
     assert eng["raw_true_domain_macro_f1"]["interval_method"] == (
         "not_applicable_diagnostic_only"

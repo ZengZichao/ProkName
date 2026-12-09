@@ -1,9 +1,18 @@
 """Genus grammatical gender: dual-mode determination.
 
-lookup mode    : genus_gender.json lexicon hit — authoritative, high confidence.
+lookup mode    : genus_gender.json hit. A verified entry (its LPSN genus page
+                 was read, and the gender on that page agrees) is high
+                 confidence. An entry that has not been verified is returned at
+                 medium confidence and flagged needs_review, so it can never on
+                 its own support a compliance assertion.
 inference mode : ending/morpheme heuristics (gender_endings.json) — low
                  confidence, ALWAYS flagged needs_review. Never default to
                  masculine (the classic error this engine exists to prevent).
+
+The two modes answer different questions and are kept apart in the result:
+`mode` says how the gender was obtained, `verified` says whether the evidence
+behind it has been checked. Callers must require both before asserting
+agreement (see engine/validate.py).
 """
 
 from __future__ import annotations
@@ -38,12 +47,14 @@ class GenderResult:
     confidence: Confidence
     needs_review: bool
     reason: str
+    verified: bool = False  # evidence behind the value has been checked
 
     def as_dict(self) -> dict:
         return {
             "gender": self.gender.value if self.gender else None,
             "mode": self.mode,
             "confidence": self.confidence,
+            "verified": self.verified,
             "needs_review": self.needs_review,
             "reason": self.reason,
         }
@@ -79,24 +90,45 @@ def _match_ending(word: str, table_name: str) -> tuple[str, str] | None:
 def gender_of(genus: str, override: Gender | None = None) -> GenderResult:
     """Determine the grammatical gender of a genus name (dual-mode)."""
     if override is not None:
+        # A user-supplied gender is a declaration, not evidence collected by the
+        # tool. It may be used to propose a form, but it is not a verified
+        # lookup and is recorded as such.
         return GenderResult(
             gender=override,
             mode="override",
-            confidence="high",
+            confidence="medium",
             needs_review=False,
-            reason="gender supplied by user",
+            reason="gender supplied by the user (declared, not verified against LPSN)",
+            verified=False,
         )
 
     cleaned = latinize(genus).capitalize()
     lexicon = data.gender_lexicon()
     entry = lexicon.get(cleaned)
     if entry is not None:
+        verified = bool(entry.get("verified"))
+        source = entry.get("source", "manual")
+        accessed = entry.get("accessed")
+        detail = f"source: {source}" + (f", accessed {accessed}" if accessed else "")
+        if verified:
+            return GenderResult(
+                gender=Gender(entry["gender"]),
+                mode="lookup",
+                confidence="high",
+                needs_review=False,
+                reason=f"verified lexicon hit ({detail})",
+                verified=True,
+            )
         return GenderResult(
             gender=Gender(entry["gender"]),
             mode="lookup",
-            confidence="high",
-            needs_review=False,
-            reason=f"lexicon hit (source: {entry.get('source', 'lpsn-seed')})",
+            confidence="medium",
+            needs_review=True,
+            reason=(
+                f"lexicon hit but the entry is not verified ({detail}); "
+                "the value is a curation proposal, not checked evidence"
+            ),
+            verified=False,
         )
 
     heuristics = data.gender_heuristics()
@@ -111,6 +143,7 @@ def gender_of(genus: str, override: Gender | None = None) -> GenderResult:
                 mode="inference",
                 confidence="low",
                 needs_review=True,
+                verified=False,
                 reason=(
                     f"{table_name} heuristic: ends in '-{ending}' → {gender}; "
                     "ending-based inference is never authoritative "
@@ -124,4 +157,5 @@ def gender_of(genus: str, override: Gender | None = None) -> GenderResult:
         confidence="none",
         needs_review=True,
         reason="no lexicon hit and no applicable ending heuristic; refusing to guess",
+        verified=False,
     )

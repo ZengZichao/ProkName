@@ -249,6 +249,7 @@ def exact_binomial_metric(
     event_meaning: str = "",
     confidence: float = DEFAULT_CONFIDENCE,
     min_n: int | None = None,
+    direction: str = "upper",
     note: str = "",
 ) -> dict:
     """A counted proportion with its exact Clopper–Pearson interval.
@@ -262,6 +263,13 @@ def exact_binomial_metric(
     the behaviour it names from its degenerate alternative.  Below it the
     metric is still reported (honestly) but flagged
     ``insufficient_evidence: True``.
+
+    ``direction``: which one-sided bound the named claim must be judged
+    against. ``"upper"`` for a rate that should be low (a miss rate),
+    ``"lower"`` for an accuracy/recall that should be high. Both bounds are
+    always reported; `claim_bound` names the one that belongs to the claim, so
+    a 17/17 accuracy can no longer be quoted with the upper bound (which is
+    always 1.000) as if it were support.
     """
     if n == 0:
         return {
@@ -280,6 +288,9 @@ def exact_binomial_metric(
         }
     lower, upper = clopper_pearson_interval(events, n, confidence)
     one_sided_upper = binomial_upper_bound(events, n, confidence)
+    one_sided_lower = binomial_lower_bound(events, n, confidence)
+    if direction not in ("upper", "lower"):
+        raise ValueError(f"direction must be 'upper' or 'lower', got {direction!r}")
     metric: dict = {
         "name": name,
         "value": round(events / n, 4),
@@ -296,6 +307,15 @@ def exact_binomial_metric(
         "one_sided_upper_bound_label": (
             f"one-sided {confidence:.0%} upper bound = {one_sided_upper:.4f} "
             "(judge a 'rate <= target' claim against this, not the point estimate)"
+        ),
+        "one_sided_lower_bound": round(one_sided_lower, 4),
+        "one_sided_lower_bound_label": (
+            f"one-sided {confidence:.0%} lower bound = {one_sided_lower:.4f} "
+            "(judge a 'rate >= target' claim against this, not the point estimate)"
+        ),
+        "claim_bound_direction": direction,
+        "claim_bound": round(
+            one_sided_lower if direction == "lower" else one_sided_upper, 4
         ),
     }
     if min_n is not None:
@@ -499,13 +519,54 @@ def macro_f1(
             labels, y_true, allow_zero_support=allow_zero_support
         )
     index = {lab: i for i, lab in enumerate(labels)}
-    matrix = [[0] * len(labels) for _ in labels]
+    matrix = _contingency(y_true, y_pred, index)
+    return _macro_f1_fast(matrix, list(labels))
+
+
+def _contingency(
+    y_true: Sequence[str],
+    y_pred: Sequence[str],
+    index: dict[str, int],
+) -> list[list[int]]:
+    """Rows = true classes, columns = true classes plus one overflow column.
+
+    A prediction that is not in the label domain (e.g. `needs_review` on a
+    decidable case) is NOT dropped: it is counted in the overflow column, which
+    leaves the class's support — and therefore its recall — intact. Dropping
+    the row instead removed the case from the denominator, which is how a
+    baseline that refused 19 times still reported macro-F1 0.8585 while its own
+    per-class F1s averaged 0.7178.
+    """
+    n = len(index)
+    matrix = [[0] * (n + 1) for _ in range(n)]
+    overflow = n
     for t, p in zip(y_true, y_pred):
         ti = index.get(t)
-        pi = index.get(p)
-        if ti is not None and pi is not None:
-            matrix[ti][pi] += 1
-    return _macro_f1_fast(matrix, list(labels))
+        if ti is None:
+            continue
+        pi = index.get(p, overflow)
+        matrix[ti][pi] += 1
+    return matrix
+
+
+def macro_f1_matches_per_class(
+    macro: float,
+    per_class: Sequence[dict],
+    *,
+    tolerance: float = 5e-4,
+) -> bool:
+    """Does the reported macro-F1 equal the mean of the reported per-class F1s?
+
+    Evaluators call this so a report can never again contain a headline macro
+    average that its own per-class table does not add up to. The default
+    tolerance is half a unit in the fourth decimal because both values are
+    rounded to four decimals before being stored.
+    """
+    rows = per_class.values() if isinstance(per_class, dict) else per_class
+    values = [float(row["f1"]) for row in rows]
+    if not values:
+        return macro == 0.0
+    return abs(float(macro) - sum(values) / len(values)) <= tolerance
 
 
 def macro_f1_interval(
@@ -535,13 +596,8 @@ def macro_f1_interval(
 
     def stat(indices: Sequence[int]) -> float:
         idx = list(indices)
-        matrix = [[0] * len(labels) for _ in labels]
         index = {lab: i for i, lab in enumerate(labels)}
-        for i in idx:
-            ti = index.get(yt[i])
-            pi = index.get(yp[i])
-            if ti is not None and pi is not None:
-                matrix[ti][pi] += 1
+        matrix = _contingency([yt[i] for i in idx], [yp[i] for i in idx], index)
         return _macro_f1_fast(matrix, list(labels))
 
     return bootstrap_metric(

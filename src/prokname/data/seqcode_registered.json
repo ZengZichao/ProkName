@@ -1,7 +1,7 @@
 {
  "_meta": {
   "kind": "SeqCode Registry names, filtered by the API's own status=SeqCode selector",
-  "version": "0.1.0-m0",
+  "version": "0.1.0-draft",
   "retrieved_at": "2026-09-25T12:18:55Z",
   "source_endpoint": "https://api.seqco.de/v1/names.json?status=SeqCode",
   "built_by": "scripts/build_seqcode_snapshot.py",
@@ -9,7 +9,7 @@
   "licence_source": "https://registry.seqco.de/page/api (footer), retrieved 2026-09-25",
   "attribution": "Data © The SeqCode Initiative, CC BY 4.0. Cite https://seqco.de/ and the individual https://seqco.de/i:<id> URIs when republishing.",
   "status_selector_basis": "status=SeqCode is READ as 'registered and validly published under SeqCode', and that reading was checked against the registry's own per-name `status_name` field: every name found in this filter answered status_name 'Valid (SeqCode)', while names outside it answered 'Automated discovery' or 'Valid (ICNP)'. The observed status_name vocabulary is Automated discovery / Valid (SeqCode) / Valid (ICNP), and the selector counts add up exactly (SeqCode 3,350 + ICNP 34,951 + ICNafp 1,038 = valid 39,339), so the filter means what it says — but see negative_scope for what it cannot say.",
-  "negative_scope": "ABSENCE FROM THIS LIST IS NOT EVIDENCE OF ABSENCE, and seqcode.py must never rule 'not found' from it. Measured on 2026-09-25: (a) two consecutive identical crawls of this selector each returned 112 pages / 3,350 rows but shared only 2,433 of 2,545 / 2,529 unique names, i.e. offset pagination over a mutating list is unstable and drops records; (b) eight names sampled at random whose own records answer status_name 'Valid (SeqCode)' appeared in NEITHER crawl. The API offers no keyset pagination, no sort and no lookup-by-name, so completeness is not achievable here. This snapshot therefore supports positive occupancy rulings only; the three clean verdicts in adjudicate() stay gated on LPSN answering negatively, which is an M0 deliverable, not a bug to optimise away. See docs/provenance/seqcode-registry-2026-09-25.md.",
+  "negative_scope": "ABSENCE FROM THIS LIST IS NOT EVIDENCE OF ABSENCE, and seqcode.py must never rule 'not found' from it. Measured on 2026-09-25: (a) two consecutive identical crawls of this selector each returned 112 pages / 3,350 rows but shared only 2,433 of 2,545 / 2,529 unique names, i.e. offset pagination over a mutating list is unstable and drops records; (b) eight names sampled at random whose own records answer status_name 'Valid (SeqCode)' appeared in NEITHER crawl. The API offers no keyset pagination, no sort and no lookup-by-name, so completeness is not achievable here. This snapshot therefore supports positive occupancy rulings only; the three clean verdicts in adjudicate() stay gated on LPSN answering negatively, which is an expert-review deliverable, not a bug to optimise away. See docs/provenance/seqcode-registry-2026-09-25.md.",
   "max_age_days": 90,
   "names_sha256": "2231e2fd5af96145cc3bf353c0ff16c508d682fde052feb276c220f46d81da0d",
   "pages_fetched": 112,

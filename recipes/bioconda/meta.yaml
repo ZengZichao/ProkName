@@ -5,15 +5,16 @@
 # exists in the build environment (it needs the version to fetch the source),
 # so the recipe has to keep its own literal. It is one of the mirrors checked
 # by tests/test_version_consistency.py; bump it together with the release.
-{% set version = "0.1.0" %}
+{% set version = "0.2.0" %}
 
 package:
   name: {{ name|lower }}
   version: {{ version }}
 
 source:
-  # In production, replace with the GitHub release archive URL + hash.
-  # For local testing: conda build uses the local sdist.
+  # Local testing only: conda build uses the local sdist. A channel release
+  # must replace this block with the immutable GitHub release archive URL and
+  # its sha256 — a relative path is not a publishable source.
   path: ../..
 
 build:
@@ -31,7 +32,7 @@ requirements:
   run:
     - python >=3.11
     - typer >=0.12,<1.0
-    - rich >=13.0,<15.0
+    - rich >=13.0,<16.0
 
 test:
   imports:

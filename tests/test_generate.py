@@ -12,11 +12,21 @@ def test_person_genitive_generation_ignores_genus_gender():
     assert [c.name for c in cands] == ["Shigella boydii"]
 
 
-def test_person_genitive_requires_person_gender():
+def test_attested_person_genitive_does_not_require_person_gender():
+    """Boyd's paradigm is attested, so the value is not needed to form boydii."""
     cands = generate("Boyd", "person", "species", genus="Shigella")
     assert len(cands) == 1
+    assert cands[0].epithet == "boydii"
+    assert cands[0].compliant is True
+
+
+def test_unattested_person_genitive_requires_person_gender():
+    """An unattested consonant-final surname needs the honoured person's sex to
+    pick a default paradigm — and even then the result is unverified."""
+    cands = generate("Smith", "person", "species", genus="Escherichia")
+    assert len(cands) == 1
     assert cands[0].epithet is None
-    assert any("--person-gender" in w for w in cands[0].warnings)
+    assert any("gender" in w for w in cands[0].warnings)
 
 
 def test_attested_vowel_stem_person_genitive_is_used():

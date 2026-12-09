@@ -118,14 +118,22 @@ def test_generator_reproduces_every_rank_suffix_example(rank):
         assert produced == [name], (rank, genus, produced)
 
 
-def test_adopted_botanical_conventions_are_not_asserted_as_compliant():
-    """-idae/-ineae/-oideae/-eae/-inae are adopted conventions, not
-    mandatory ICNP terminations → never a ✓."""
+def test_intermediate_rank_suffixes_are_verified_icnp_rules():
+    """The asset used to call -idae/-ineae/-oideae/-eae 'adopted botanical
+    conventions'. They are ICNP Rule 8/Rule 9 terminations (LPSN glossary,
+    read 2026-12-09), so a verified type-genus stem may be asserted."""
     for genus, rank in [("Acidimicrobium", "subclass"), ("Bacillus", "subfamily"),
                         ("Corynebacterium", "suborder"), ("Lactobacillus", "tribe")]:
         cand = generate(genus, "feature", rank)[0]
-        assert cand.compliant is None
-        assert any("adopted botanical-code convention" in w for w in cand.warnings)
+        assert cand.compliant is True, (genus, rank, cand.warnings)
+
+
+def test_removed_rank_is_never_asserted():
+    """The 2022 Revision removed the subtribe category; composing one must not
+    be presented as a valid formation."""
+    cand = generate("Bacillus", "feature", "subtribe")[0]
+    assert cand.compliant is None
+    assert any("removed" in w or "no longer exists" in w for w in cand.warnings)
 
 
 def test_vowel_coalescence_is_attested_not_invented():

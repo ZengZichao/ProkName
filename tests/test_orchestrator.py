@@ -436,7 +436,10 @@ def test_core_view_hits_are_disclosed_as_distance_zero(isolated_cache):
                if m.corpus_name == "Bacillus subtilis subsp. spizizenii")
     assert hit.distance == 0
     assert hit.caliber == "whole-core"
-    assert any("distance 0 share the binomial core" in w for w in report.warnings)
+    assert hit.relation == "infraspecific"
+    assert any("infraspecific form" in w for w in report.warnings)
+    assert report.near_match_relations["infraspecific"] >= 1
+    assert report.near_match_relations["orthographic"] == 0
 
 
 def test_report_serialisation_round_trips_new_fields(isolated_cache):
@@ -445,7 +448,7 @@ def test_report_serialisation_round_trips_new_fields(isolated_cache):
     payload = json.loads(json.dumps(report.as_dict()))
     assert set(payload) == {
         "query", "checked_at", "sources", "near_matches", "near_match_corpus",
-        "verdict", "warnings", "attribution",
+        "near_match_relations", "verdict", "warnings", "attribution",
     }
     assert {"name", "status", "tier", "detail", "url", "cached",
             "online_derived", "verified"} <= set(payload["sources"][0])

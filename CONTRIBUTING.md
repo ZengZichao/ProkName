@@ -61,7 +61,7 @@ prokname is MIT-licensed. To prevent license contamination:
 
 All rule tables (`rules.json`, `person_genitive.json`, `gender_endings.json`,
 `genus_gender.json`) require **domain expert sign-off** before they can be
-relied upon (M0 gate). Do not fill in unverified cells from memory — raise
+relied upon (expert-review check). Do not fill in unverified cells from memory — raise
 `GenitiveCellUnavailable` or equivalent instead, exactly as the existing code
 does for the vowel-stem person-genitive cells.
 
@@ -83,18 +83,18 @@ does for the vowel-stem person-genitive cells.
   in `tests/test_api_fixtures.py`; `tests/conftest.py` records honestly that
   no cassettes have been recorded). Cassette-based replay becomes available
   only once a fixture has actually been recorded — record against live LPSN
-  credentials under `tests/fixtures/` (requires M0/M2 credentials), and until
+  credentials under `tests/fixtures/` (requires live credentials and an expert-review record), and until
   then never describe CI as "replaying recorded responses". Tests must never
   hit the network: mock or replay instead.
 - The test count is generated, not typed: `python scripts/fill_test_counts.py`
   writes what `pytest --collect-only` collects (the suite collects
-  967 tests), and CI's `--verify` step fails when it goes
+  976 tests), and CI's `--verify` step fails when it goes
   stale. There is one number now — nothing in this package imports
   Qt, so no module is gated on a GUI extra. ProkName Studio's suite is counted
   with Studio. The 3 `taxonkit` cross-check tests are collected but **skipped**
   unless the `taxonkit` binary is on `PATH`; the CI jobs that run pytest do not
   install `taxonkit` (`.github/workflows/ci.yml` has no `taxonkit` step), so
-  that cross-validation gate never runs in this project's CI.
+  that cross-validation check never runs in this project's CI.
 - Lint must pass: `ruff check src scripts tests conftest.py` (CI-enforced).
 
 ## CI gates (blocking)
@@ -105,11 +105,11 @@ does for the vowel-stem person-genitive cells.
 3. `prokname bench` (regression seed) passes.
 4. `prokname bench --full` (gated benchmark) exits 0.
 5. `prokname holdout` (holdout integrity) passes.
-6. `python scripts/verify_examples.py` (M0 example verification) passes.
+6. `python scripts/verify_examples.py` (example verification against the shipped assets) passes.
 7. Wheel build + clean-venv install smoke passes (package data included).
 8. The `ci-summary` job is the single required check that actually blocks a
    merge: it turns red only when one of `lint`, `test` or `wheel-smoke` fails.
-   There is **no** automated benchmark-degradation gate — CI implements no
+   There is **no** automated benchmark-degradation check — CI implements no
    ">2 pp relative to baseline" threshold and compares a run against no stored
    baseline; that mechanism is not implemented.
 

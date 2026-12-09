@@ -17,7 +17,7 @@ is not a contract while "callers cannot mutate them" is.
    that registered with it, so replacing a rules file and calling
    ``prokname.reload_data()`` takes effect in-process. Before this, the only
    cache with a reload entry point was LPSN's status table, and Studio froze a
-   rank snapshot at import time — meaning "M0 expert sign-off, then swap the
+   rank snapshot at import time — meaning "expert sign-off, then swap the
    JSON" silently required a restart.
 
 Derived caches register through ``on_invalidate()`` rather than being imported
@@ -215,7 +215,8 @@ def corpus_seed() -> dict:
 #: `consumers` is a description, not a call graph — it is here so `prokname data`
 #: cannot drift into claiming a file is live when no code loads it.
 _ASSET_CONSUMERS: dict[str, str] = {
-    "rules.json": "engine (generation + validation), routing, benchmark",
+    "rules.json": "engine (generation + validation), benchmark; NOT routing "
+                   "(the routing policy is code-level)",
     "genus_gender.json": "engine.gender lookup, dedup.nearmatch",
     "gender_endings.json": "engine.gender heuristics",
     "person_genitive.json": "engine.genitive, engine.validate",
@@ -233,7 +234,7 @@ def asset_status() -> dict:
     """Versions, gating status and consumer state of every data asset.
 
     This is the command-surface answer to "would editing this file change
-    anything?", which is the question an M0 sign-off has to be able to ask.
+    anything?", which is the question an expert sign-off has to be able to ask.
     """
     loaders = {
         "rules.json": rules,
@@ -261,7 +262,7 @@ def asset_status() -> dict:
             "status": str(meta.get("status", meta.get("note", "")))[:160],
             "consumed_by": _ASSET_CONSUMERS.get(name, "unknown"),
         }
-        # Verified-flag inventory: the M0 gate is "every ruling traces to a
+        # Verified-flag inventory: the verification rule is "every ruling traces to a
         # verified assertion", so the count of unverified rows is the honest
         # distance still to go. Only reported where such rows exist.
         unverified = _count_unverified(payload)

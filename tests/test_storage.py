@@ -324,8 +324,8 @@ class TestExportEscaping:
         table = _candidate_table(store.export_markdown("nasty"))
         header = split_md_row(table[0])
         rows = [split_md_row(line) for line in table[2:]]
-        assert len(header) == 8
-        assert "provenance" in header[6].lower()
+        assert len(header) == 9
+        assert "provenance" in header[7].lower()
         for cells in rows:
             assert len(cells) == len(header), "one cell per column, always"
         assert rows[0][0] == NASTY_NAME
@@ -411,9 +411,9 @@ class TestVerdictProvenanceInExports:
         table = _candidate_table(traced.export_markdown("prov"))
         header = split_md_row(table[0])
         rows = [split_md_row(line) for line in table[2:]]
-        assert "Check provenance" in header[6]
-        assert rows[0][6] == "Bacillus beijingensis @ 2026-09-21T09:00:00+00:00"
-        assert rows[1][5] == "-" and rows[1][6] == "-"
+        assert "Check provenance" in header[7]
+        assert rows[0][7] == "Bacillus beijingensis @ 2026-09-21T09:00:00+00:00"
+        assert rows[1][6] == "-" and rows[1][7] == "-"
 
     def test_json_export_carries_provenance(self, traced):
         payload = json.loads(traced.export_json("prov"))
@@ -427,7 +427,7 @@ class TestVerdictProvenanceInExports:
         text = store.export_markdown("orphan")
         assert Candidate.UNTRACEABLE_PROVENANCE in text
         table = _candidate_table(text)
-        assert split_md_row(table[2])[6] == Candidate.UNTRACEABLE_PROVENANCE
+        assert split_md_row(table[2])[7] == Candidate.UNTRACEABLE_PROVENANCE
 
 
 class TestStoreWriteDiscipline:

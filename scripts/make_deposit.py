@@ -12,7 +12,7 @@ Contents written:
     rule_assets/       src/prokname/data/*.json          (versioned nomenclatural rules)
     benchmark_sets/    src/prokname/benchmark/data/*.json (annotated cases + provenance)
     corpus/            corpus_seed.json + build script    (de-duplication corpus)
-    results/           benchmark_results.json             (one gated full-benchmark run)
+    results/           benchmark_results.json             (one full-benchmark run)
     code/              sha256 manifest of src/ + tests/   (so the snapshot is checkable)
     DEPOSIT.md         what this is, licence terms, version, run command, DOI placeholders
 
@@ -49,7 +49,7 @@ def copy_tree(files, dest: Path) -> list[str]:
 
 
 def run_full_benchmark(dest_results: Path) -> dict:
-    """Execute the gated full benchmark once and store its machine-readable output."""
+    """Execute the full benchmark once and store its machine-readable output."""
     env = {"PYTHONPATH": str(REPO / "src"), "PYTHONDONTWRITEBYTECODE": "1", "PATH": "/usr/bin:/bin"}
     py = sys.executable
     proc = subprocess.run(
@@ -127,14 +127,14 @@ Built by: `python3 scripts/make_deposit.py` (deterministic; no network access).
 | `rule_assets/` | versioned nomenclatural rule and lexicon JSON | {len(rules)} |
 | `benchmark_sets/` | annotated benchmark cases A/B1/B2/C/D + per-case provenance | {len(sets_)} |
 | `corpus/` | de-duplication corpus snapshot + its rebuild script | 2 |
-| `results/` | one gated full-benchmark run (`benchmark_results.json`) | {results_cell} |
+| `results/` | one full-benchmark run (`benchmark_results.json`) | {results_cell} |
 | `code/manifest.json` | sha256 of every shipped source and test file | {n_code_files} entries |
 
 ## Licence terms of the payload
 * Code: MIT.
 * `rule_assets/genus_gender.json`, `lpsn_status.json`, `type_genus_stems.json` and the
   LPSN-derived corpus rows: CC BY-SA 4.0 (attribution + ShareAlike) plausibly governs, per
-  the open derivation audit in `DATA_LICENSE` (M0 item) - until that audit closes, treat
+  the open derivation audit in `DATA_LICENSE` (open item) - until that audit closes, treat
   all three as governed by the LPSN terms.
 * `rule_assets/rules.json`, `gender_endings.json`, `person_genitive.json`, `stems.json`,
   `rate_limit_budget.json`: CC0 1.0.
@@ -145,10 +145,14 @@ Built by: `python3 scripts/make_deposit.py` (deterministic; no network access).
 
 ## Before upload (maintainer actions)
 1. Upload this directory to Zenodo (or figshare) and **reserve** a DOI. Do not publish
-   before the M0 LPSN batch verification if the licence audit is unfinished.
+   before the LPSN batch verification if the licence audit is unfinished.
 2. Record the `concept DOI` + `version DOI` in `CITATION.cff`, so the archive record and
    the repository cite the same release.
-3. Re-run `prokname bench --full --json` and confirm it reproduces `results/` byte for byte.
+3. Re-run `prokname bench --full --json` and compare it with `results/` after
+   removing the volatile fields (`run_at`, `bench_output`, and the interpreter line inside `generated_by`):
+   `scripts/compare_deposit_results.py results/benchmark_results.json NEW.json`
+   reports the semantic diff. Byte-for-byte equality is NOT a valid check, because
+   every run stamps its own start time.
 
 ## Reproduction command
 ```

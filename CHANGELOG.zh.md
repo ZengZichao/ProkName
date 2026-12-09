@@ -9,6 +9,33 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/spec/v2.0.0.html)。
 
+## [0.2.0] - 2026-12-09
+
+对判定引擎与基准报告作实质性修订。判定模型已改变，输出与 0.1.0 不向后兼容；已存项目仍可读取，其中 `compliant` 的含义不变。
+
+### 变更
+- 合规判定拆成三个独立条件并全部导出：形式与规则相符（`agreement`）、前提已核验（`evidence_verified`：属名性别条目与构式规则均已核验）、原始输入通过正字法检查（`orthography_ok`）。只有三者同时成立 `compliant` 才为 `True`；推断性别、未核验的形容词构式、未证实的 -i/-ii 变体或经修复的拼写一律给出 `compliant=None` 与 `needs_review=True`。
+- 58 条属名性别词表逐条记录 LPSN 页面、该页字段、访问日期与 `verified` 标记；未核验条目以中等置信度返回并标记复核。
+- 依据 LPSN 更正人名属格证据：*Bartonella henselae* 与 *Mycobacterium gordonae* 纪念女性，*Oenococcus kitaharae*（男性被纪念者、-ae 词尾）才是“词尾不由性别决定”的证据；已证实姓氏不再要求输入被纪念者性别。
+- 高阶分类单元记录 ICNP 条款（phylum/class/subclass 为 Rule 8；order/suborder/family/subfamily/tribe 及已删除的 subtribe 为 Rule 9）。构词判定与 `attestation_status` 分离：未发表但构词正确的名称可以得到构词判定，已发表也不再替代规则证明。
+- 路由输出拆为 `eligible_paths`、`conflict_guidance` 与 `status`；名称被占用时只给提示、不给可用路径；`pure_culture` 与 `candidatus` 同时出现时标为需要澄清。
+- 基准报告：macro-F1 将标签域外的预测计为漏报；B2 分列 top-1、top-3 与任意候选召回，并区分实名与构造用例；D 组比较有序 (code, role) 对；完整性检查使用 `passed`/`failed`/`engine_error`/`insufficient_evidence`/`not_executed` 五态。
+- 查询缓存记录资产指纹，规则、词表或快照变化即失效；`check` 新增 `--no-cache` 与 `--max-cache-age`。
+- 项目存储与导出保留 `needs_review`、各子判定与资产指纹；CSV/Markdown 增加相应列。
+
+### 修复
+- 多条 LPSN 精确记录相互矛盾时 fail-closed，不再按接口返回顺序取舍。
+- NCBI 适配器不再二次请求 GNA，也不再把聚合命中标为 NCBI 记录。
+- 近似名扫描区分正字法近似、种下关系与共享双名。
+- NCBI 索引边车改为带结构校验的 JSON，不再使用 pickle。
+- 合并重复候选；`project export` 的 JSON 不再经 rich 换行。
+
+### 新增
+- `scripts/compare_deposit_results.py`：排除单次运行时间戳与输出路径后比较存档基准结果。
+
+### 文档
+- 使用文档同步到新判定模型、套件结果与规则条款；用户可见文本移除工程行话。
+
 ## [0.1.0] - 2026-09-29
 
 **prokname** 的首个公开发布版：在 ICNP 与 SeqCode 两部法典下，为原核生物分类单元

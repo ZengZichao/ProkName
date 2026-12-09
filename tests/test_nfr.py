@@ -169,10 +169,10 @@ ROUTING_PATH_CASES = [
                  ["SeqCode"], {"only-viable"},
                  id="mag/candidatus"),
     pytest.param({"source": "SAG", "icnp_occupied": True},
-                 ["ICNP", "SeqCode"], {"conflict-guidance"},
+                 [], set(),
                  id="sag/preempted"),
     pytest.param({"source": "pure_culture", "icnp_occupied": True},
-                 ["ICNP", "SeqCode"], {"conflict-guidance"},
+                 [], set(),
                  id="pure/preempted"),
 ]
 
@@ -190,9 +190,12 @@ def test_nfr_routing_produces_expected_paths(case, expected_codes, expected_role
     pre-emption finding), and the set of roles.
     """
     result = route(case["source"], icnp_occupied=case["icnp_occupied"])
-    assert len(result.viable_paths) == len(expected_codes)
-    assert [p.code for p in result.viable_paths] == expected_codes
-    assert {p.role for p in result.viable_paths} == expected_roles
+    assert len(result.eligible_paths) == len(expected_codes)
+    assert [p.code for p in result.eligible_paths] == expected_codes
+    assert {p.role for p in result.eligible_paths} == expected_roles
+    if case["icnp_occupied"]:
+        # The occupancy finding is guidance, and it must still be emitted.
+        assert [p.code for p in result.conflict_guidance] == ["ICNP", "SeqCode"]
 
 
 @pytest.mark.parametrize("case, expected_codes, _roles", ROUTING_PATH_CASES)
@@ -209,9 +212,16 @@ def test_nfr_routing_never_returns_an_unindexable_result(case, expected_codes, _
         candidatus=case.get("candidatus", False),
         icnp_occupied=case["icnp_occupied"],
     )
-    assert result.viable_paths, f"unindexable empty result for {case}"
-    assert result.primary_path is result.viable_paths[0]
-    assert result.primary_path.code == expected_codes[0]
+    if expected_codes:
+        assert result.eligible_paths, f"unindexable empty result for {case}"
+        assert result.primary_path is result.eligible_paths[0]
+        assert result.primary_path.code == expected_codes[0]
+    else:
+        # A conflict is the one situation in which there is deliberately no
+        # eligible path; the result still has a status and guidance to read.
+        assert result.status == "conflict"
+        assert result.primary_path is None
+        assert result.conflict_guidance
 
 
 def test_nfr_routing_unknown_source_is_well_defined():

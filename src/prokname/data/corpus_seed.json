@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "version": "0.1.0-m0",
+    "version": "0.1.0-draft",
     "corpus_date": "2026-08-16",
     "provenance": [
       { "source": "LPSN", "license": "CC BY-SA 4.0", "note": "names to be re-exported via official API/downloads only; scraping is forbidden" },

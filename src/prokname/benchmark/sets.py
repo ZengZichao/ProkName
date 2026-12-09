@@ -30,6 +30,7 @@ class ATestCase:
     annotated_at: str = "2026-08-16"
     license: str = "CC BY-SA 4.0"
     in_lexicon: bool = False  # True if this genus is in genus_gender.json
+    is_synthetic: bool = False  # explicit provenance: invented case, not a real name
     note: str = ""
 
 
@@ -48,6 +49,7 @@ class B1TestCase:
     annotator: str = "seed"
     annotated_at: str = "2026-08-16"
     license: str = "CC BY-SA 4.0"
+    is_synthetic: bool = False  # constructed violation, not a field observation
     note: str = ""
 
 
@@ -67,6 +69,7 @@ class B2TestCase:
     annotator: str = "seed"
     annotated_at: str = "2026-08-16"
     license: str = "CC BY-SA 4.0"
+    is_synthetic: bool = False  # constructed combination, not a published name
     note: str = ""
 
 
@@ -90,8 +93,11 @@ class DTestCase:
     source_label: str  # "pure_culture" | "MAG" | "SAG" | "unknown"
     candidatus: bool
     icnp_occupied: bool  # True/False
-    expected_codes: list[str]  # acceptable path codes
-    expected_roles: list[str]  # acceptable roles
+    expected_codes: list[str]  # ordered eligible path codes
+    expected_roles: list[str]  # ordered eligible path roles
+    expected_status: str = "routed"  # routed | needs_source | conflict | needs_review
+    expected_guidance_codes: list[str] = None  # advisory entries, ordered
+    expected_guidance_roles: list[str] = None
     is_icnp_preemption: bool = False  # ICNP preemption sub-class
     grammatical_category: str = "routing"
     source: str = "benchmark-seed"
@@ -99,6 +105,7 @@ class DTestCase:
     annotator: str = "seed"
     annotated_at: str = "2026-08-16"
     license: str = "CC0"
+    is_synthetic: bool = False
     note: str = ""
 
 
@@ -134,6 +141,7 @@ def load_a_set() -> list[ATestCase]:
             annotated_at=item.get("annotated_at", "2026-08-16"),
             license=item.get("license", "CC BY-SA 4.0"),
             in_lexicon=item.get("in_lexicon", False),
+            is_synthetic=item.get("is_synthetic", item.get("source") == "synthetic"),
             note=item.get("note", ""),
         )
         for item in data["cases"]
@@ -157,6 +165,7 @@ def load_b1_set() -> list[B1TestCase]:
             annotator=item.get("annotator", "seed"),
             annotated_at=item.get("annotated_at", "2026-08-16"),
             license=item.get("license", "CC BY-SA 4.0"),
+            is_synthetic=item.get("is_synthetic", False),
             note=item.get("note", ""),
         )
         for item in data["cases"]
@@ -181,6 +190,7 @@ def load_b2_set() -> list[B2TestCase]:
             annotator=item.get("annotator", "seed"),
             annotated_at=item.get("annotated_at", "2026-08-16"),
             license=item.get("license", "CC BY-SA 4.0"),
+            is_synthetic=item.get("is_synthetic", False),
             note=item.get("note", ""),
         )
         for item in data["cases"]
@@ -216,6 +226,9 @@ def load_d_set() -> list[DTestCase]:
             icnp_occupied=item["icnp_occupied"],
             expected_codes=item["expected_codes"],
             expected_roles=item["expected_roles"],
+            expected_status=item.get("expected_status", "routed"),
+            expected_guidance_codes=item.get("expected_guidance_codes", []),
+            expected_guidance_roles=item.get("expected_guidance_roles", []),
             is_icnp_preemption=item.get("is_icnp_preemption", False),
             grammatical_category=item.get("grammatical_category", "routing"),
             source=item.get("source", "benchmark-seed"),
@@ -223,6 +236,7 @@ def load_d_set() -> list[DTestCase]:
             annotator=item.get("annotator", "seed"),
             annotated_at=item.get("annotated_at", "2026-08-16"),
             license=item.get("license", "CC0"),
+            is_synthetic=item.get("is_synthetic", False),
             note=item.get("note", ""),
         )
         for item in data["cases"]

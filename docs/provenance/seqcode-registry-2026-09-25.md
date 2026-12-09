@@ -5,7 +5,7 @@
 Resolves two things that `src/prokname/dedup/seqcode.py` and `DATA_LICENSE`
 recorded as open questions:
 
-1. the M0 flip checklist item 1 ("record the endpoint path/method/parameters
+1. the expert-review checklist item 1 ("record the endpoint path/method/parameters
    from https://registry.seqco.de/page/api") and item 3 ("confirm the field
    names that answer 'registered / valid under SeqCode'");
 2. `DATA_LICENSE`'s open question on SeqCode-derived redistribution terms — the
@@ -109,7 +109,7 @@ something else upstream. Any future implementation must key on
 shape as `scripts/rebuild_corpus.py` already does for the LPSN-derived near-name
 corpus. A versioned `seqcode_registered.json` snapshot lets `check` rule from
 local data instead of spending 112 requests on a single question, which is also
-what M0's "expert-signable, auditable" posture wants: a dated, attributed
+what the "expert-signable, auditable" posture wants: a dated, attributed
 snapshot beats a live call whose answer changes between runs.
 
 That is a design change (new shipped data asset, new refresh cadence, one
@@ -165,7 +165,7 @@ successful query.
 sharing only 2 453: 64 names appeared in the first pass and not the second, 84 in
 the second and not the first — while the API reported 3 417 rows for both passes.
 Absence from the snapshot is therefore still not evidence of absence in the
-registry, and the M0 gate stays exactly where the 2026-09-25 record left it.
+registry, and the remaining expert sign-off stays exactly where the 2026-09-25 record left it.
 
 `scripts/probe_seqcode_api.py`'s `RECORDED` table now carries the 2026-11-13
 numbers, which is what the scheduled live-smoke compares against. The shipped

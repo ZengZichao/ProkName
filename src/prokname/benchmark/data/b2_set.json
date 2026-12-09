@@ -8,7 +8,8 @@
     },
     "license": "CC BY-SA 4.0 (LPSN-derived)",
     "case_count": 17,
-    "expanded": "2026-09-04: +12 curated cases (annotator=curated-seed); pending M0 LPSN API batch verification"
+    "expanded": "2026-09-04: +12 curated cases (annotator=curated-seed); pending M0 LPSN API batch verification",
+    "note_is_synthetic": "Eight Beijing-series cases were constructed from the gender rule to exercise it; the remaining nine reproduce published epithets. The two groups are reported separately and only the published group is called exact-match performance."
   },
   "cases": [
     {
@@ -20,10 +21,11 @@
       "grammatical_category": "genitive",
       "genus_in_lexicon": true,
       "source": "lpsn",
-      "lpsn_id": "seed",
+      "lpsn_id": null,
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Lactobacillus",
@@ -34,10 +36,11 @@
       "grammatical_category": "genitive",
       "genus_in_lexicon": true,
       "source": "lpsn",
-      "lpsn_id": "seed",
+      "lpsn_id": null,
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Rhizobium",
@@ -47,10 +50,11 @@
       "grammatical_category": "adjective",
       "genus_in_lexicon": true,
       "source": "lpsn",
-      "lpsn_id": "seed",
+      "lpsn_id": null,
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Klebsiella",
@@ -60,10 +64,11 @@
       "grammatical_category": "adjective",
       "genus_in_lexicon": true,
       "source": "lpsn",
-      "lpsn_id": "seed",
+      "lpsn_id": null,
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "genus": "Bacillus",
@@ -73,10 +78,11 @@
       "grammatical_category": "adjective",
       "genus_in_lexicon": true,
       "source": "lpsn",
-      "lpsn_id": "seed",
+      "lpsn_id": null,
       "annotator": "seed",
       "annotated_at": "2026-08-16",
-      "license": "CC BY-SA 4.0"
+      "license": "CC BY-SA 4.0",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -89,7 +95,8 @@
       "person_gender": "male",
       "expected_epithet": "beijerinckii",
       "grammatical_category": "genitive",
-      "note": "real epithet (Clostridium beijerinckii)"
+      "note": "real epithet (Clostridium beijerinckii)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -102,7 +109,8 @@
       "person_gender": "male",
       "expected_epithet": "fergusonii",
       "grammatical_category": "genitive",
-      "note": "real epithet (Escherichia fergusonii)"
+      "note": "real epithet (Escherichia fergusonii)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -115,7 +123,8 @@
       "person_gender": "male",
       "expected_epithet": "jannaschii",
       "grammatical_category": "genitive",
-      "note": "real epithet (Methanocaldococcus jannaschii)"
+      "note": "real epithet (Methanocaldococcus jannaschii)",
+      "is_synthetic": false
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -127,7 +136,8 @@
       "etymology_type": "place",
       "expected_epithet": "beijingensis",
       "grammatical_category": "adjective",
-      "note": "feminine (inferred -ia) genus → -ensis"
+      "note": "feminine (inferred -ia) genus → -ensis",
+      "is_synthetic": true
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -139,7 +149,8 @@
       "etymology_type": "place",
       "expected_epithet": "beijingensis",
       "grammatical_category": "adjective",
-      "note": "masculine genus → -ensis"
+      "note": "masculine genus → -ensis",
+      "is_synthetic": true
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -151,7 +162,8 @@
       "etymology_type": "place",
       "expected_epithet": "beijingensis",
       "grammatical_category": "adjective",
-      "note": "feminine genus → -ensis"
+      "note": "feminine genus → -ensis",
+      "is_synthetic": true
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -163,7 +175,8 @@
       "etymology_type": "place",
       "expected_epithet": "beijingense",
       "grammatical_category": "adjective",
-      "note": "neuter genus → -ense"
+      "note": "neuter genus → -ense",
+      "is_synthetic": true
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -175,7 +188,8 @@
       "etymology_type": "place",
       "expected_epithet": "beijingense",
       "grammatical_category": "adjective",
-      "note": "neuter genus → -ense"
+      "note": "neuter genus → -ense",
+      "is_synthetic": true
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -187,7 +201,8 @@
       "etymology_type": "place",
       "expected_epithet": "beijingensis",
       "grammatical_category": "adjective",
-      "note": "masculine (inferred -us) genus → -ensis"
+      "note": "masculine (inferred -us) genus → -ensis",
+      "is_synthetic": true
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -199,7 +214,8 @@
       "etymology_type": "place",
       "expected_epithet": "beijingensis",
       "grammatical_category": "adjective",
-      "note": "feminine (inferred -a) genus → -ensis"
+      "note": "feminine (inferred -a) genus → -ensis",
+      "is_synthetic": true
     },
     {
       "source": "lpsn-taxonomic-literature",
@@ -211,7 +227,8 @@
       "etymology_type": "place",
       "expected_epithet": "beijingensis",
       "grammatical_category": "adjective",
-      "note": "masculine (inferred -us) genus → -ensis"
+      "note": "masculine (inferred -us) genus → -ensis",
+      "is_synthetic": true
     },
     {
       "genus": "Klebsiella",
@@ -224,7 +241,8 @@
       "annotator": "curated-seed",
       "annotated_at": "2026-09-04",
       "license": "CC BY-SA 4.0",
-      "note": "real epithet (Klebsiella trevisanii); consonant-stem male-person genitive"
+      "note": "real epithet (Klebsiella trevisanii); consonant-stem male-person genitive",
+      "is_synthetic": false
     }
   ]
 }

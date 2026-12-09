@@ -32,7 +32,7 @@ prokname 是**确定性、可审计**的命名工具。引擎把每条规则编�
 
 ## 规则变更
 
-全部规则表（`rules.json`、`person_genitive.json`、`gender_endings.json`、`genus_gender.json`）必须先经**领域专家签字**（M0 门控），代码才能依赖它们。禁止凭记忆填充未验证的格子：参照现有代码处理元音词干人名属格格子的做法，抛出 `GenitiveCellUnavailable` 或等价异常。
+全部规则表（`rules.json`、`person_genitive.json`、`gender_endings.json`、`genus_gender.json`）必须先经**领域专家签字**（专家审阅条件），代码才能依赖它们。禁止凭记忆填充未验证的格子：参照现有代码处理元音词干人名属格格子的做法，抛出 `GenitiveCellUnavailable` 或等价异常。
 
 ## 测试
 
@@ -43,21 +43,21 @@ prokname 是**确定性、可审计**的命名工具。引擎把每条规则编�
 - 属性测试（hypothesis）覆盖正字法不变量，禁止弱化。
 - **常规 CI 不联网**，目前也**不会**回放已录制的 HTTP 录制带（cassette）。
   - 在线适配器以离线方式针对桩件化适配器客户端验证，后者逐字段钉住上游契约（`tests/test_online_adapters.py`，以及 `tests/test_api_fixtures.py` 中的离线与降级用例）。
-  - `tests/conftest.py` 如实记录“尚未录出任何录制带”。回放能力要等真正录出夹具后才可用：需用真实 LPSN 凭据在 `tests/fixtures/` 下录制，属 M0/M2 凭据事项。
+  - `tests/conftest.py` 如实记录“尚未录出任何录制带”。回放能力要等真正录出夹具后才可用：需用真实 LPSN 凭据在 `tests/fixtures/` 下录制，属待补的真实凭据事项。
   - 在此之前，绝不能把 CI 描述为“回放已录制的响应”。测试绝不得访问真实网络：请改用 mock 或回放。
-- 测试数量是生成的，不是手写的：`python scripts/fill_test_counts.py` 写入 `pytest --collect-only` 实际收集到的数量（当前套件收集 967 项），CI 的 `--verify` 步骤会在它失配时报错。现在只有一个数字——本包没有任何模块导入 Qt，因此也没有任何模块被图形扩展组门控。ProkName Studio 的测试随 Studio 一同计数。
-  - 3 项 `taxonkit` 交叉验证测试在所有环境都会进入收集清单，但 `PATH` 上缺少 `taxonkit` 二进制时**跳过**。运行 pytest 的 CI 作业不会安装 `taxonkit`（`.github/workflows/ci.yml` 中没有 `taxonkit` 步骤），因此该交叉验证门控在本项目 CI 中从不运行。
+- 测试数量是生成的，不是手写的：`python scripts/fill_test_counts.py` 写入 `pytest --collect-only` 实际收集到的数量（当前套件收集 976 项），CI 的 `--verify` 步骤会在它失配时报错。现在只有一个数字——本包没有任何模块导入 Qt，因此也没有任何模块依赖图形扩展组。ProkName Studio 的测试随 Studio 一同计数。
+  - 3 项 `taxonkit` 交叉验证测试在所有环境都会进入收集清单，但 `PATH` 上缺少 `taxonkit` 二进制时**跳过**。运行 pytest 的 CI 作业不会安装 `taxonkit`（`.github/workflows/ci.yml` 中没有 `taxonkit` 步骤），因此该交叉检查在本项目 CI 中从不运行。
 - lint 须通过：`ruff check src scripts tests conftest.py`（CI 强制）。
 
-## CI 门控（阻断性）
+## CI 检查（阻断性）
 
 1. `ruff check src scripts tests conftest.py` 通过。
 2. 全部单元与属性测试在 Linux、Windows、macOS（Python 3.11+）通过。该矩阵安装 `.[dev]`：引擎已没有可供跳过的图形扩展组。
 3. `prokname bench`（回归种子）通过。
-4. `prokname bench --full`（门控基准）退出码为 0。
+4. `prokname bench --full`（基准检查）退出码为 0。
 5. `prokname holdout`（留出集完整性）通过。
-6. `python scripts/verify_examples.py`（M0 示例核验）通过。
+6. `python scripts/verify_examples.py`（示例核验）通过。
 7. wheel 构建与干净 venv 安装冒烟通过（包数据完整）。
-8. `ci-summary` 作业是唯一被设为必需检查、真正阻断合并的锚点：只有当 `lint`、`test` 或 `wheel-smoke` 中任一作业失败时它才会变红。目前**没有**自动化的基准降级门控——CI 并未实现“相对基线降级超过 2 pp”这类阈值，也不会把某次运行与存储的基线比较；这一机制尚未实现。
+8. `ci-summary` 作业是唯一被设为必需检查、真正阻断合并的锚点：只有当 `lint`、`test` 或 `wheel-smoke` 中任一作业失败时它才会变红。目前**没有**自动化的基准降级检查——CI 并未实现“相对基线降级超过 2 pp”这类阈值，也不会把某次运行与存储的基线比较；这一机制尚未实现。
 
 每周的 `live-smoke` 作业已经**不再**用 `continue-on-error` 或 `|| true` 包裹——这些机制是被有意移除的，该作业应当在被钉住的 LPSN/GNA/SeqCode 契约假设发生漂移时允许变红。它只在每周定时触发时运行（`if: github.event_name == 'schedule'`），且**没有**被列入 `ci-summary` 的 `needs:`，因此一次红色的 live-smoke 运行绝不会阻断任何拉取请求（pull request）或合并。

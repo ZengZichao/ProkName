@@ -61,7 +61,7 @@ prokname gen --stem Bacillus    --type feature --rank family   # Bacillaceae
 prokname gen --stem Clostridium --type feature --rank order    # Clostridiales
 prokname gen --stem Pseudomonas --type feature --rank phylum   # Pseudomonadota
 
-# two-tier check (offline by default: near-match scan + honest BLOCKED)
+# two-stage check (offline by default: near-match scan + honest BLOCKED)
 prokname check "Wukomonas beijingensis"
 # stem-level caliber (Taxamatch/GNmatcher-style): inflectional endings stripped
 prokname check "Wukomonas beijingense" --near-match-mode stem
@@ -126,7 +126,7 @@ as "the tool could not ask", never as "the name is fine".
   paradigms ship as `verified: false` (their output is a flagged proposal) and
   surnames whose paradigm cannot be inferred raise
   `GenitiveCellUnavailable` instead of guessing — closing those cells is an
-  M0 sign-off item against the ICNP orthography appendix.
+  expert sign-off item against the ICNP orthography appendix.
 - **Gender determination is dual-mode**: lexicon lookup (high confidence; 58
   curated genera in `genus_gender.json`) or ending/morpheme inference
   (**always** `needs_review`). The engine never defaults to masculine.
@@ -137,7 +137,7 @@ as "the tool could not ask", never as "the name is fine".
   from a running service — `gna_verifications_live.json`, recorded by
   `scripts/record_live_gna.py` (GNA needs no credentials) and re-checked for
   upstream drift by the scheduled live-smoke job. LPSN (credentials) and the
-  SeqCode REST contract still have no live-capture fixture, so the authority tier is not
+  SeqCode REST contract still have no live-capture fixture, so the authority sources are not
   live-verified and `manifest.json` says exactly which is which.
 - **Data licensing follows `DATA_LICENSE`**: code MIT (`LICENSE`);
   LPSN-derived data CC BY-SA 4.0 (attribution + ShareAlike); hand-built rule
@@ -157,22 +157,22 @@ as "the tool could not ask", never as "the name is fine".
 ```bash
 pytest                           # everything this environment collects
 pytest --collect-only -q         # authoritative per-module test counts
-ruff check src scripts tests conftest.py  # lint gate (CI-enforced)
+ruff check src scripts tests conftest.py  # lint check (enforced in CI)
 prokname bench                   # built-in real-name anchored regression seed
-prokname bench --full            # seed benchmark A/B1/B2/C/D, gated (exit 1 on a violated gate)
-prokname holdout                 # CI gate: A-INFERENCE subset ∩ lexicon = ∅
+prokname bench --full            # seed benchmark A/B1/B2/C/D (exit 1 when a target is violated)
+prokname holdout                 # CI check: A-INFERENCE subset ∩ lexicon = ∅
 ```
 
 The number below is generated, not typed: `python scripts/fill_test_counts.py`
 writes what `pytest --collect-only` actually collects, and CI fails when it goes
 stale (`pytest --collect-only -q` gives the per-module counts behind it).
 
-- This repository's own suite collects 967 tests with `.[dev]`
+- This repository's own suite collects 976 tests with `.[dev]`
   installed. ProkName Studio's suite lives with Studio and is
-  counted there; nothing here is gated on Qt, because nothing here imports it.
+  counted there; nothing here depends on Qt, because nothing here imports it.
 - The 3 `taxonkit` cross-check tests are collected everywhere but skipped
   unless that binary is on `PATH`: `.github/workflows/ci.yml` has no `taxonkit`
-  installation step, so that cross-validation gate does not run in this
+  installation step, so that cross-validation check does not run in this
   project's CI.
 
 ## Known limitations
@@ -191,7 +191,7 @@ Measured boundaries of what this repository demonstrates today (details in
   Registry ×1, NCBI ×1); no recall/false-positive rate has been measured.
 - The **C-set comparison against `gan` has not been run** (`bench --full`
   evaluates it with `skip_gan=True`; CI does not install gan).
-- Rule assets await **M0 expert sign-off**. `rules.json` now labels each
+- Rule assets await **expert sign-off**. `rules.json` now labels each
   suprageneric suffix with its strength (mandatory ICNP / SeqCode
   recommendation / adopted botanical-code convention for the subranks), but
   the code attributions and their rule citations are themselves flagged

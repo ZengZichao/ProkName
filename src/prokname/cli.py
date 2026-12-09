@@ -191,7 +191,7 @@ def check(
              "and  check \"Wukomonas beijingensis\"  are equivalent.",
     ),
     online: bool = typer.Option(
-        False, "--online", help="Query authority APIs (needs credentials; M0-gated)."
+        False, "--online", help="Query authority APIs (needs credentials; expert-review gated)."
     ),
     debug: bool = typer.Option(
         False, "--debug",
@@ -203,6 +203,18 @@ def check(
     ),
     no_near_match: bool = typer.Option(
         False, "--no-near-match", help="Skip the local parahomonym scan."
+    ),
+    no_cache: bool = typer.Option(
+        False, "--no-cache",
+        help="Do not read or write the query cache. Use this for a name-"
+             "availability decision that must reflect today's authorities.",
+    ),
+    max_cache_age: int = typer.Option(
+        -1, "--max-cache-age",
+        help="Maximum age in days of a cached answer for this run (overrides "
+             "the 7-day default); 0 forces a fresh query. The cache is also "
+             "invalidated automatically when a rule, lexicon or snapshot asset "
+             "changes.",
     ),
     max_distance: int = typer.Option(
         2, "--max-distance", min=0, max=4,
@@ -219,13 +231,18 @@ def check(
         False, "--json", help="Machine-readable JSON output (scripts/pipelines)."
     ),
 ):
-    """Two-tier dedup check: authority status + local near-match scan."""
+    """Two-stage de-duplication check: authority status + local near-match scan."""
     _set_json(json_out)
     diagnostics.configure(debug)
     full_name = " ".join(name)  # tolerate an unquoted binomial
+    if max_cache_age < -1:
+        console.print("[red]error:[/red] --max-cache-age must be >= 0")
+        raise typer.Exit(EXIT_ERROR)
     report = check_name(
         full_name, online=online, near_match=not no_near_match,
         max_distance=max_distance, near_match_mode=near_match_mode.value,
+        use_cache=not no_cache,
+        max_cache_age_days=None if max_cache_age < 0 else max_cache_age,
     )
     exit_code = {
         Verdict.CONFLICT: EXIT_CONFLICT,
@@ -312,7 +329,7 @@ def route(
         False, "--json", help="Machine-readable JSON output (scripts/pipelines)."
     ),
 ):
-    """Route between ICNP and SeqCode; outputs viable paths + trade-offs."""
+    """Route between ICNP and SeqCode; outputs eligible paths + trade-offs."""
     _set_json(json_out)
     occupied = {"auto": None, "yes": True, "no": False}.get(icnp_occupied)
     if occupied is None and icnp_occupied != "auto":
@@ -321,12 +338,33 @@ def route(
     result = route_paths(source, candidatus=candidatus, icnp_occupied=occupied)
 
     def render() -> None:
-        for p in result.viable_paths:
+        if result.status == "conflict":
+            console.print(
+                "[yellow]no eligible path:[/yellow] the name is already "
+                "published, so the existing name has to be settled first."
+            )
+        elif result.status == "needs_review":
+            console.print(
+                "[yellow]needs review:[/yellow] the inputs contradict each "
+                "other; both readings are shown below."
+            )
+        for p in result.eligible_paths:
             console.print(
                 f"[{_route_style(p.role)}]{p.code}[/] ({p.role})"
             )
             for t in p.tradeoffs:
                 console.print(f"  • {t}")
+        if result.conflict_guidance:
+            console.print(
+                "\n[bold]conflict guidance[/bold] (advisory, not a route for "
+                "the new taxon):"
+            )
+            for p in result.conflict_guidance:
+                console.print(
+                    f"[{_route_style(p.role)}]{p.code}[/] ({p.role})"
+                )
+                for t in p.tradeoffs:
+                    console.print(f"  • {t}")
         for w in result.warnings:
             console.print(f"[yellow]⚠ {w}[/yellow]")
         for n in result.notes:
@@ -334,6 +372,14 @@ def route(
 
     _emit(result.as_dict(), render)
 
+
+_CHECK_COLOURS = {
+    "passed": "green",
+    "failed": "red",
+    "engine_error": "red",
+    "insufficient_evidence": "yellow",
+    "not_executed": "yellow",
+}
 
 BENCH_OUTPUT_DEFAULT = "benchmark_results.json"
 
@@ -467,7 +513,7 @@ def bench(
     ),
     require_complete: bool = typer.Option(
         False, "--require-complete",
-        help="Milestone mode: also fail when a gate's target cannot be tested "
+        help="Pre-submission mode: also fail when a target cannot be tested "
              "with the shipped data (status `insufficient_evidence`). By "
              "default that debt is reported loudly but does not fail the run, "
              "so a permanent red CI cannot hide a real regression. Neither "
@@ -482,16 +528,16 @@ def bench(
     ),
     b1_min_negatives: int = typer.Option(
         DEFAULT_MIN_NEGATIVES_PER_BRANCH, "--b1-min-negatives", min=0,
-        help="B1 gate: minimum negative (violation) cases each etymology_type "
+        help="B1 target: minimum negative (violation) cases each etymology_type "
              "branch must contain for the miss-rate target to be certifiable. "
              "0 reinstates the vacuous pass and is itself reported as a "
              "disclosure.",
     ),
     b1_target_fnr: float = typer.Option(
         DEFAULT_B1_TARGET_FNR, "--b1-target-fnr", min=0.0, max=1.0,
-        help="B1 gate: the miss-rate target being tested (default 0.01, the "
+        help="B1 target: the miss-rate being tested (default 0.01, the "
              "value documented in USAGE §6). A relaxed value is echoed in "
-             "gate.target_fnr and thresholds.target_fnr.",
+             "criterion.target_fnr and thresholds.target_fnr.",
     ),
     min_abstention_cases: int = typer.Option(
         DEFAULT_MIN_ABSTENTION_CASES, "--min-abstention-cases", min=1,
@@ -514,14 +560,14 @@ def bench(
 
     ``--full`` also writes ``benchmark_results.json`` (``--output``) so the
     numbers quoted from this run have a checkable artifact behind them, and
-    gates the exit code on holdout integrity, the B1 miss-rate target and D
+    sets the exit code from holdout integrity, the B1 miss-rate target and D
     ICNP-preemption correctness.  Two outcomes are kept distinct, because
     collapsing them made every push red without saying anything about the code:
 
-    * a gate the engine **violated** fails the run, always;
-    * a gate whose target the shipped data **cannot test**
+    * a target the engine **violated** fails the run, always;
+    * a target the shipped data **cannot test**
       (``insufficient_evidence``) is reported as evidence debt and fails only
-      under ``--require-complete``, the milestone mode.
+      under ``--require-complete``, the pre-submission mode.
 
     Neither mode certifies an untested target: the debt is printed, carried in
     the JSON, and the claim stays unavailable.
@@ -547,8 +593,8 @@ def bench(
             # reporting a hollow comparison.
             console.print(f"[red]error:[/red] {exc}")
             raise typer.Exit(EXIT_ERROR) from exc
-        gates_block = report["gates_summary"]
-        gates = gates_block["gates"]
+        gates_block = report["checks_summary"]
+        checks = gates_block["checks"]
         exit_code = 0 if gates_block["passed"] else EXIT_ERROR
 
         # The disclaimer travels with the report so the JSON on stdout and the
@@ -579,7 +625,8 @@ def bench(
                 )
                 console.print(
                     f"    [dim]refusal-aware macro-F1={_fmt(s['refusal_aware_macro_f1'])}; "
-                    f"needs_review={_fmt(s['needs_review_rate'])}[/dim]"
+                    f"review-flag rate={_fmt(s['review_flag_rate'])}; "
+                    f"undetermined={_fmt(s['gender_undetermined_rate'])}[/dim]"
                 )
             eng = ai["engine"]
             console.print(
@@ -646,10 +693,10 @@ def bench(
                 )
             console.print(
                 f"  missed violations: "
-                f"{b1['gate']['missed_violation_cases']}/"
-                f"{b1['negative_cases']} negative cases — the gate requires "
+                f"{b1['criterion']['missed_violation_cases']}/"
+                f"{b1['negative_cases']} negative cases — the target requires "
                 f"zero (no_missed_violations="
-                f"{b1['gate']['no_missed_violations']}); abstentions on "
+                f"{b1['criterion']['no_missed_violations']}); abstentions on "
                 "violations count as misses"
             )
             console.print(
@@ -658,10 +705,10 @@ def bench(
                     f"{t}={v['negative_cases']}"
                     for t, v in b1["negatives_per_etymology_type"].items()
                 )
-                + f" (gate floor {b1['gate']['min_negatives_per_branch']}"
+                + f" (minimum per branch {b1['criterion']['min_negatives_per_branch']}"
                 + (
                     " — DISABLED: vacuous pass allowed"
-                    if b1["gate"]["min_negatives_per_branch"] == 0 else ""
+                    if b1["criterion"]["min_negatives_per_branch"] == 0 else ""
                 )
                 + f"; {b1['negatives_required_to_test_target']} needed for a "
                 + f"{b1['target_fnr']:.0%} claim)"
@@ -670,20 +717,32 @@ def bench(
                 f"  unverified (engine has no rule there, e.g. `thing` "
                 f"genitives): {b1['structurally_unverifiable_cases']['count']}"
             )
-            gcolor = "green" if b1["gate"]["passed"] else "red"
+            gcolor = "green" if b1["criterion"]["passed"] else "red"
             console.print(
-                f"  gate b1_fnr: [{gcolor}]{b1['gate']['status']}[/] "
-                f"passed={b1['gate']['passed']}"
+                f"  b1_fnr: [{gcolor}]{b1['criterion']['status']}[/] "
+                f"passed={b1['criterion']['passed']}"
             )
-            for reason in b1["gate"]["reasons"]:
+            for reason in b1["criterion"]["reasons"]:
                 console.print(f"    [dim]why: {reason}[/dim]")
-            console.print(f"    [dim]{b1['gate']['expansion_required']}[/dim]")
+            console.print(f"    [dim]{b1['criterion']['expansion_required']}[/dim]")
 
             console.print()
-            console.print("[bold]B2-set: generation exact-match[/bold]")
+            console.print("[bold]B2-set: generation accuracy[/bold]")
             b2 = report["b2_set"]
-            console.print(f"  exact-match {_fmt(b2['exact_match_rate'])}")
-            console.print(f"  top-3 hit   {_fmt(b2['top3_hit_rate'])}")
+            console.print(
+                f"  published cases (n={b2['published_cases']['n_cases']}): "
+                f"top-1 {_fmt(b2['top1_accuracy'])}"
+            )
+            console.print(
+                f"    top-3 {_fmt(b2['top3_recall'])}; any candidate "
+                f"{_fmt(b2['any_candidate_recall'])}"
+            )
+            console.print(
+                f"  [dim]constructed cases (n={b2['constructed_cases']['n_cases']}): "
+                f"top-1 {b2['constructed_cases']['top1']}/"
+                f"{b2['constructed_cases']['n_cases']} — rule reproduction, "
+                "not published-name performance[/dim]"
+            )
 
             console.print()
             console.print("[bold]C-set: GAN coverage comparison[/bold]")
@@ -730,38 +789,33 @@ def bench(
 
             debt = gates_block.get("evidence_debt") or []
             console.print(
-                "\n[bold]gates[/bold]: "
+                "\n[bold]completion checks[/bold]: "
                 + ", ".join(
-                    # A gate that merely did not fail is never printed as a
-                    # bare "pass": untested reads as `pass(NOT CERTIFIED)`.
-                    f"[{'green' if ok else 'red'}]{k}="
-                    + ("pass" if ok else "FAIL")
-                    + ("(NOT CERTIFIED)" if k in debt else "")
-                    + "[/]"
-                    for k, ok in sorted(gates.items())
+                    f"[{_CHECK_COLOURS.get(v['status'], 'yellow')}]"
+                    f"{k}={v['status']}[/]"
+                    for k, v in sorted(checks.items())
                 )
             )
             failed = gates_block["failed"]
             if failed:
                 console.print(
-                    f"\n[red]gate FAILED:[/red] {', '.join(failed)} "
+                    f"\n[red]completion check FAILED:[/red] {', '.join(failed)} "
                     "(non-zero exit)"
                 )
                 console.print(f"[dim]{gates_block['note']}[/dim]")
             elif debt:
                 console.print(
-                    f"\n[yellow]gates passed, but {', '.join(debt)} "
-                    "is NOT certified:[/] the shipped set cannot test its "
-                    "target. The claim stays unmade — add expert-labelled "
-                    "negative cases, do not read this as a pass. "
-                    "Run with --require-complete (milestone mode) to make the "
-                    "debt fail."
-                )
-                console.print(
-                    f"[dim]{gates_block['b1_gate_detail']['expansion_required']}[/dim]"
+                    f"\n[yellow]no target was violated, but {', '.join(debt)} "
+                    "could not be tested:[/] the shipped cases are too few (or "
+                    "the suite did not run), so no performance claim is made "
+                    "from this run. This is evidence debt, not a pass; "
+                    "--require-complete makes it fail before a submission."
                 )
             else:
-                console.print("\n[green]all gates passed, all targets certified[/green]")
+                console.print(
+                    "\n[green]all completion checks passed and all targets "
+                    "were tested[/green]"
+                )
             if bench_output:
                 console.print(
                     f"[dim]report written: {bench_output['path']} — "
@@ -1083,12 +1137,27 @@ def project(
             raise typer.Exit(EXIT_ERROR) from exc
         if project_obj is None:
             project_obj = store.create(name)
+        from .dedup.cache import asset_fingerprint
+
+        fingerprint = asset_fingerprint()
         for c in candidates:
+            # Every field the engine produced is persisted, including the
+            # review flag and the separated verdicts; dropping them here used
+            # to make a reloaded project quietly more confident than the run.
             stored = Candidate(
                 name=c.name, epithet=c.epithet, rank=c.rank,
                 grammatical_category=c.grammatical_category,
                 gender=c.gender, derivation=c.derivation,
                 compliant=c.compliant, warnings=c.warnings,
+                needs_review=c.needs_review,
+                agreement=c.formation_verdict,
+                evidence_verified=c.compliant is not None,
+                orthography_ok=True,
+                formation_verdict=c.formation_verdict,
+                attestation_status=c.attestation_status,
+                availability_verdict=c.availability_verdict,
+                possible_categories=c.possible_categories,
+                asset_fingerprint=fingerprint,
             )
             project_obj.candidates.append(stored)
         store.save(project_obj)
@@ -1200,13 +1269,21 @@ def project(
             content = store.export_json(name)
 
         def render_export() -> None:
-            console.print(content)
+            # Never through rich: it soft-wraps long lines and would insert
+            # newlines INSIDE JSON string values (and parse [..] as markup).
+            typer.echo(content)
 
         # Human mode renders the export verbatim; --json wraps it
         # ({"project", "format", "content", "disclaimer"}) so CSV/Markdown
         # payloads stay machine-readable.
         payload = {"project": name, "format": fmt, "content": content}
-        _emit(payload, render_export)
+        if _json_mode.get():
+            typer.echo(jsonlib.dumps(
+                {**payload, "disclaimer": DISCLAIMER},
+                ensure_ascii=False, indent=2,
+            ))
+            raise typer.Exit(0)
+        render_export()
         return
 
     if action == "delete":

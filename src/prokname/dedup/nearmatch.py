@@ -49,6 +49,7 @@ import hashlib
 import itertools
 from collections import OrderedDict
 from datetime import date, datetime
+from functools import cache
 
 from ..engine import data
 from ..engine.orthography import latinize
@@ -154,26 +155,30 @@ def core_name(normalized: str) -> str:
 # Latin stemmer (Taxamatch / GNmatcher-inspired, epithets only)
 # ---------------------------------------------------------------------------
 
-# Suffix inventory derived from the shipped rule assets (rules.json
-# adjective paradigms + person_genitive endings): the stemmer strips ONE
-# inflectional ending, longest match first. Comparisons stay consistent
-# because both sides of a pair are stemmed with the same table.
-_STEM_SUFFIXES: tuple[str, ...] = tuple(sorted(
-    (
-        # place adjectives: -ensis/-ense
-        "ensis", "ense",
-        # second declension: -us/-a/-um
-        "us", "a", "um",
-        # third declension: -is/-e
-        "is", "e",
-        # loving / nourishing paradigms end in -us/-a/-um after the base
-        # (troph-icus/-ica/-icum), already covered above
-        # person genitives: -ii/-iae (and documented -i variant)
-        "iae", "ii", "i",
-    ),
-    key=len,
-    reverse=True,
-))
+@cache
+def _stem_suffixes() -> tuple[str, ...]:
+    """Suffix inventory built from the shipped rule assets.
+
+    Derived from rules.json (adjective paradigms + invariant epithet endings)
+    and person_genitive.json (genitive endings), so a rule update changes the
+    stemmer too instead of leaving a second, silently drifting copy in Python.
+    The earlier hardcoded tuple did exactly that: it claimed to come from the
+    rule assets but never read them.
+    """
+    suffixes: set[str] = set()
+    for table in data.rules().get("epithet_adjective", {}).values():
+        suffixes.update(e for e in table.values() if isinstance(e, str))
+    for entry in data.rules().get("epithet_invariant", {}).values():
+        if isinstance(entry, dict) and entry.get("ending"):
+            suffixes.add(entry["ending"])
+    for paradigm in data.person_genitive().get("paradigms", {}).values():
+        if paradigm.get("genitive_ending"):
+            suffixes.add(paradigm["genitive_ending"])
+    # Documented -i/-ii variant pair: the tolerance names both spellings.
+    tolerance = (data.person_genitive().get("variant_tolerance", {})
+                 .get("genitive_i_ii", {}).get("acceptable_pair", []))
+    suffixes.update(tolerance)
+    return tuple(sorted(suffixes, key=len, reverse=True))
 
 _MIN_STEM_LEN = 3  # never stem down to a degenerate 1–2 character stem
 
@@ -187,7 +192,7 @@ def stem_latin(word: str) -> str:
     not a full Latin morphological analyser.
     """
     lowered = word.lower()
-    for suffix in _STEM_SUFFIXES:
+    for suffix in _stem_suffixes():
         if lowered.endswith(suffix) and len(lowered) - len(suffix) >= _MIN_STEM_LEN:
             return lowered[: len(lowered) - len(suffix)]
     return lowered
@@ -291,27 +296,22 @@ _MASK = 0xFFFF_FFFF_FFFF_FFFF
 
 
 def corpus_index_key(corpus_names: list[dict]) -> str:
-    """Content-addressed key for a corpus (stable within this process).
+    """Stable content digest of a corpus — identical across processes.
 
     Replaces `id(corpus_names)`: a memory address can be recycled by a
     different corpus after garbage collection, which let one corpus be
-    answered with another corpus's index. The digest mixes the entry count,
-    the total name length, and a commutative (XOR + wrapping sum) mix of the
-    per-entry hashes, so two corpora of the SAME length but different
-    content get different keys while the same content in a freshly built
-    list reuses the index. Permutation of entries does not change the key.
+    answered with another corpus's index. It also replaces a mix built from
+    Python's built-in `hash()`, which is salted per process and therefore could
+    never be a reportable corpus fingerprint. The key is the SHA-256 of the
+    canonically sorted (name, source) pairs, so the same content in a freshly
+    built list reuses the index, a permutation does not change the key, and the
+    value can be quoted in a manifest or a report.
     """
-    xor = 0
-    total = 0
-    nchar = 0
-    for entry in corpus_names:
-        name = str(entry.get("name", ""))
-        source = str(entry.get("source", "unknown"))
-        digest = hash((name, source)) & _MASK
-        xor ^= digest
-        total = (total + digest) & _MASK
-        nchar += len(name)
-    return f"{len(corpus_names)}|{nchar}|{xor:016x}|{total:016x}"
+    lines = sorted(
+        f"{str(entry.get('name', ''))}\t{str(entry.get('source', 'unknown'))}"
+        for entry in corpus_names
+    )
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
 
 def index_cache_info() -> dict:
@@ -327,6 +327,7 @@ def clear_index_cache() -> int:
     """Drop every cached corpus index; returns how many were dropped."""
     count = len(_INDEX_CACHE)
     _INDEX_CACHE.clear()
+    _stem_suffixes.cache_clear()
     return count
 
 
@@ -400,13 +401,31 @@ def _scan_views(
         if best is None:
             continue
         distance, kind = best
+        relation = _relation_of(q_norm, q_core, norm, distance)
         previous = hits.get(display)
         if previous is None or distance < previous.distance:
             hits[display] = NearMatch(
                 corpus_name=display, distance=distance, source=source,
-                caliber=kind,
+                caliber=kind, relation=relation,
             )
     return list(hits.values())
+
+
+def _relation_of(query_norm: str, query_core: str, hit_norm: str,
+                 distance: int) -> str:
+    """Classify a hit: orthographic near-miss vs an infraspecific relation.
+
+    A corpus entry that merely extends the query's binomial ('Bacillus
+    subtilis subsp. spizizenii' against 'Bacillus subtilis') is the same
+    taxon's infraspecific form, not a confusable name. Reporting it as a
+    parahomonym inflates the warning list and is the wrong event type; it is
+    kept, but labelled, so an evaluation can count the two separately.
+    """
+    if distance == 0 and query_core == core_name(hit_norm):
+        if hit_norm != query_norm:
+            return "infraspecific"
+        return "same_core_binomial"
+    return "orthographic"
 
 
 def scan(
@@ -488,7 +507,9 @@ def corpus_is_stale(corpus_date: str | None, max_age_days: int = 180,
 
 
 def index_digest(corpus_names: list[dict]) -> str:
-    """Short, human-pinnable digest of a corpus (for reports/manifests)."""
-    return hashlib.sha256(
-        corpus_index_key(corpus_names).encode("utf-8")
-    ).hexdigest()[:12]
+    """Short, human-pinnable digest of a corpus (for reports/manifests).
+
+    Derived from the same stable corpus_index_key() and therefore identical
+    across processes and machines.
+    """
+    return corpus_index_key(corpus_names)[:12]

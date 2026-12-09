@@ -45,7 +45,7 @@ pip install -e ".[online]"       # 可选：`prokname check --online` 的客户�
 验证安装：
 
 ```bash
-prokname --version               # → prokname 0.1.0
+prokname --version               # → prokname 0.2.0
 prokname bench                   # 必须退出码 0（自行打印 "passed n/n" 行）
 pytest                           # 当前环境能收集到的全部测试
 pytest --collect-only            # 总数：其末尾的 "N tests collected" 行
@@ -54,7 +54,7 @@ pytest --collect-only -q         # 权威的按模块测试计数
 
 **下面这个数字是生成的，不是手写的。** `python scripts/fill_test_counts.py` 写入 `pytest --collect-only` 实际收集到的数量，CI 的 `--verify` 步骤会在它失配时报错。套件覆盖范围：
 
-- 安装 `.[dev]` 后收集 967 项，而且不再分档：本包没有任何模块导入 Qt，因此也没有任何测试被图形扩展组门控。ProkName Studio 的测试随 Studio 一同计数；
+- 安装 `.[dev]` 后收集 976 项：本包没有任何模块导入 Qt，因此也没有任何测试依赖图形扩展。ProkName Studio 的测试随 Studio 一同计数；
 - `tests/test_property.py` 依赖 `hypothesis`；`tests/test_taxonkit_crosscheck.py`（3 项）在所有环境都会被收集，但若 `PATH` 上没有 `taxonkit` 二进制就会被**跳过**——随包的 CI 镜像并不安装 `taxonkit`，因此该交叉验证在本项目 CI 中从不运行。
 
 以 `pytest --collect-only`（总数）与 `pytest --collect-only -q`（按模块计数）这两条命令为准：本文引用的任何总数都只是快照，而套件仍在增长。
@@ -96,7 +96,7 @@ prokname 将**词源描述**转化为合规的候选学名，检查命名冲突�
 
 `person_genitive.json` 因此按范式建模，由范式表、**已证实的姓氏词库**（`boyd → boydii`、`burgdorfer → burgdorferi`、`hensel → henselae`、`gordon → gordonae`）与若干*默认*规则三部分组成。
 
-引擎只在“姓氏已被证实且范式 `verified: true`”时断言合规。默认规则给出的提案仍会输出，但一律返回 `needs_review` 与 `compliant=None`。范式也无法推断的姓氏（通常是元音结尾且未被证实）抛出 `GenitiveCellUnavailable`，而不是臆测。把其余 `verified: false` 的范式对照 ICNP 正字法附录与 LPSN 补齐，仍是未完成的 M0 专家事项，见[已知局限](#10-已知局限)。
+引擎只在“姓氏已被证实且范式 `verified: true`”时断言合规。默认规则给出的提案仍会输出，但一律返回 `needs_review` 与 `compliant=None`。范式也无法推断的姓氏（通常是元音结尾且未被证实）抛出 `GenitiveCellUnavailable`，而不是臆测。把其余 `verified: false` 的范式对照 ICNP 正字法附录与 LPSN 补齐，仍是尚未完成、需专家签字的事项，见[已知局限](#10-已知局限)。
 
 **更高阶元名称以型属的属格词干为基底构造。** 法典强制后缀（`family → -aceae`、`order → -ales`、`class → -ia`、`phylum → -ota` 等，含亚阶元）接在型属的**属格单数词干**上，因此要先删除或改写主格词尾。示例如下：
 
@@ -149,13 +149,13 @@ prokname gen --stem Wukong --type feature --rank genus --genus-suffix monas
 # → Wukongomonas（辅音连缀处自动插入连接元音 -o-）
 ```
 
-> 上述更高阶元示例有两点需要注意。(1) **保留名**不会被规则“纠正”：`--stem Bacillus --rank class` 返回带 `conserved name` 警告的 `Bacilli`，而非常规构成形式 `Bacillia`。(2) 各后缀由哪部法典强制并不统一：`rules.json` 把 `-aceae`/`-ales` 标为 ICNP 强制词尾，把 `-idae`、`-ineae`、`-oideae`、`-eae`、`-inae` 标为“采纳植物学法规惯例”（亚阶元输出返回 `compliant=None`），把 `phylum → -ota` / `class → -ia` 标为 SeqCode 建议。这些归属仍需专家裁断——见[已知局限](#10-已知局限)。
+> 上述更高阶元示例有两点需要注意。(1) **保留名**不会被规则“纠正”：`--stem Bacillus --rank class` 返回带 `conserved name` 警告的 `Bacilli`，而非常规构成形式 `Bacillia`。(2) 每个后缀都带自己的条款（`rules.json` 的 `rank_suffix_policy`）：`phylum`/`class`/`subclass` 为 ICNP Rule 8 词尾，`order`/`suborder`/`family`/`subfamily`/`tribe`/`subtribe` 为 ICNP Rule 9 词尾（依据 LPSN 术语表，2026-12-09 查阅）。subtribe 这一阶元已被 2022 修订删除，因此不给构词判定；其余高于属的阶元在型属词干已证实时可断言。ICNP 条款号随规则记录，依据可核查。
 
 选项：
 
 | 选项 | 取值 | 说明 |
 |---|---|---|
-| `--stem` | 文本（任意文字；转写） | 必填；使用前拉丁化（德语 ü→ue、ä→ae、ö→oe、ß→ss，北欧 ø→oe、å→aa，æ→ae、þ→th、ł→l 等；去连字符；最终转写表待 M0 专家签字） |
+| `--stem` | 文本（任意文字；转写） | 必填；使用前拉丁化（德语 ü→ue、ä→ae、ö→oe、ß→ss，北欧 ø→oe、å→aa，æ→ae、þ→th、ł→l 等；去连字符；最终转写表待专家签字） |
 | `--type` | `place` \| `person` \| `thing` \| `feature` | 默认 `feature` |
 | `--rank` | `phylum` `class` `subclass` `order` `suborder` `family` `subfamily` `tribe` `subtribe` `genus` `species` `subspecies` | 默认 `species` |
 | `--genus` | 属名或完整双名 | species/subspecies 必填；subspecies 接受双名（`"Bacillus subtilis"`） |
@@ -179,7 +179,7 @@ prokname check "Wukomonas beijingensis" --json
 prokname check "Escherichia colii" --max-distance 1   # 收紧扫描阈值
 prokname check "Wukomonas beijingense" --near-match-mode stem   # 词干级口径（v2）
 prokname check "Some name" --no-near-match            # 仅查权威源
-prokname check "Some name" --online                   # 查询权威 API（需凭据，M0 门控）
+prokname check "Some name" --online                   # 查询权威 API（需凭据，需专家审阅后启用）
 ```
 
 可依赖的行为：
@@ -191,11 +191,11 @@ prokname check "Some name" --online                   # 查询权威 API（需�
 - **两种扫描口径。** `--near-match-mode whole`（默认）比较完整名称；`stem` 先剥离屈折词尾再比较（Taxamatch/GNmatcher 思想），词干距离 ≤ 1 即命中——`-ensis/-ense` 这类仅词尾有别的名称在词干空间坍缩为相同词干；`both` 输出两种口径的并集，每个命中保留最小距离。
 - **常规 CI 不联网。** 在线适配器在 `tests/` 中以离线方式验证：桩件化的适配器客户端（见 `tests/test_online_adapters.py`）逐字段钉住上游请求/响应契约，`tests/test_api_fixtures.py` 覆盖离线与降级行为。回放*录制下来的* HTTP 响应（`tests/fixtures/` 下的 VCR 录制带）**目前不属于**常规 CI 环节：`tests/conftest.py` 如实记录了“尚未录出任何录制带”（录制需要真实 LPSN 凭据）。见[已知局限](#10-已知局限)。
 
-五种裁定状态：`conflict`、`parahomonym_warning`、`verify_warning`、`blocked`、`no_clear_conflict`。在两个权威源都能给出否定答复之前（SeqCode 快照未命中本身就构成硬性阻断，而 LPSN 需要凭据且必须可达，属 M0/M2 事项），实际可到达的只有 `conflict`、`blocked` 以及本地近似名警告（见 FAQ）。
+五种裁定状态：`conflict`、`parahomonym_warning`、`verify_warning`、`blocked`、`no_clear_conflict`。在两个权威源都能给出否定答复之前（SeqCode 快照未命中本身就构成硬性阻断，而 LPSN 需要凭据且必须可达，属待专家签字事项），实际可到达的只有 `conflict`、`blocked` 以及本地近似名警告（见 FAQ）。
 
 ### `prokname route`
 
-ICNP 与 SeqCode 双法典路由；输出可行路径与利弊对比，绝不强行指定唯一选项。
+ICNP 与 SeqCode 双法典路由；输出可用路径与利弊对比，并单独给出名称已被占用时的冲突提示，绝不强行指定唯一选项。
 
 ```bash
 prokname route --source MAG --icnp-occupied no
@@ -258,7 +258,7 @@ prokname project delete my-paper
 ```bash
 prokname bench            # 引擎内置回归种子（51 个实名锚定用例：validate 29 + generate 14 + gender 8）
 prokname bench --full     # A/B1/B2/C/D 基准套件（含基线与自助法置信区间）
-prokname holdout          # CI 门控：A-INFERENCE 子集 ∩ 已发布词库必须为空
+prokname holdout          # CI 检查：A-INFERENCE 子集 ∩ 已发布词库必须为空
 ```
 
 `prokname holdout` 只强制一件事（`src/prokname/benchmark/holdout.py`）：A-**推断**子集中的任何属名都不得经词库命中。它**不**要求、也绝**不应**要求 `genus_gender.json ∩ A-set = ∅`：出现在 A **查找**子集里的 15 个词库属**本就应在词库中**（查找覆盖率正是拿它们度量的），因此完整 A 集与词库相交是设计使然。请勿靠删词库条目或删查找用例去“修”这个相交。
@@ -268,15 +268,15 @@ prokname holdout          # CI 门控：A-INFERENCE 子集 ∩ 已发布词库�
 - A：查找覆盖率，以及引擎对多数类与朴素词尾基线的 macro-F1 与准确率（含 95% 自助法置信区间）。
 - B1：一致性校验准确率与漏报率，目标为不超过 1%。
 - B2：生成精确匹配率与 top-3 命中率。
-- D：路由准确率与 ICNP 先占子类，目标为 100%。
+- D：路由准确率与 ICNP 占用子类，目标为 100%。
 - C：框架报告。它以 `skip_gan=True` 运行，即只跑 prokname 一侧，**与 `gan` 的双边对比从未执行**。
 
-该命令同时是 **CI 门控**：被**违反**的门控（留出检查失败、D 集先占子类未达 100%）以退出码 1 结束；而随包种子无法检验的门控（B1 漏报率目标）作为证据欠账上报，只在 `--require-complete`（里程碑模式）下才失败。每个结果同时携带拒绝感知准确率（含其独立的自助法置信区间）：对真正未知的属，诚实的 `needs_review` 拒猜计为**正确**，拒不臆测正是设计行为。自助法区间是对“逐例是否正确”向量做的准确度区间，**不是** macro-F1 的区间，在全对样本上会坍缩为一点，见[已知局限](#10-已知局限)。
+该命令同时是 **CI 检查**：被**违反**的目标（留出检查失败、D 集占用子类未达 100%）以退出码 1 结束；而随包种子无法检验的目标（B1 漏报率目标）作为证据欠账上报，只在 `--require-complete`（投稿前模式）下才失败。每个结果同时携带拒绝感知准确率：对真正未知的属，诚实的 `needs_review` 拒猜计为**正确**，拒不臆测正是设计行为。准确率与比率区间为精确 Clopper–Pearson 区间；自助法区间只用于 macro-F1，在全对样本上会坍缩为一点，见[已知局限](#10-已知局限)。
 
 ### `prokname data`
 
 ```bash
-prokname data          # 每个随包数据资产的版本 + 门控状态
+prokname data          # 每个随包数据资产的版本 + 核验状态
 prokname data --json
 ```
 
@@ -287,7 +287,7 @@ LPSN 凭据状态与离线数据配置（FR-10）。
 ```bash
 prokname config                                        # 查看状态
 prokname config --taxdump-dir ~/data/taxdump           # 持久保存 NCBI taxdump 位置
-prokname config --offline-snapshot ~/data/lpsn_export  # 持久保存 LPSN 快照位置（保留项：M0 前无适配器消费）
+prokname config --offline-snapshot ~/data/lpsn_export  # 持久保存 LPSN 快照位置（保留项：尚无适配器消费）
 prokname config --clear                                # 清除已保存路径
 prokname config --json
 ```
@@ -395,19 +395,19 @@ print(report.verdict, [s.status for s in report.sources])
 
 | 套件 | 用例数 | 指标 | 种子结果 |
 |---|---|---|---|
-| A — 性别判定 | 74（词库查找 15 + 推断 59） | 查找覆盖率；推断 macro-F1/准确率对比多数类与朴素词尾基线；拒绝感知准确率 | 拒绝感知准确率 **1.00**；原始准确率 0.98；needs_review 率 1.7% |
-| B1 — 一致性校验 | 26，其中仅 **4 例负例**（person 2、place 2、feature 0、thing 0） | 准确率；漏报率（目标 ≤ 1%） | 准确率 **1.00**，漏报率 **0.00** |
-| B2 — 生成精确匹配 | 17 | 精确匹配率 / top-3 命中率 | **1.00 / 1.00** |
+| A — 性别判定 | 74（词库查找 15 + 推断 59） | 查找覆盖率；推断 macro-F1/准确率对比多数类与朴素词尾基线；拒绝感知准确率 | 拒绝感知准确率 **1.00**（59/59）；原始准确率 0.98（58/59）；复核标记率 100%；性别未定率 1.7%（1/59） |
+| B1 — 一致性校验 | 26，其中仅 **4 例构造负例**（person 2、place 2、feature 0、thing 0） | 判定一致率；判定覆盖率；漏报率（目标 ≤ 1%） | 判定一致 **21/26**（覆盖率 0.808）；已给出判定 21/21 正确；漏报率 **0.00**（0/4，单侧 95% 上界 0.527） |
+| B2 — 生成 | 17（9 例实名 + 8 例构造） | top-1 准确率；top-3 召回率（实名组） | **1.00 / 1.00**（9/9）；8 例构造组单列报告（8/8） |
 | C — GAN 对比 | 5 词干 × 3 次重复 | 框架：相对 GAN 的覆盖/可行性，CLI 隔离（GPL-3.0） | **未执行**——`bench --full` 以 `skip_gan=True` 跑该套件，与 `gan` 的双边对比从未运行 |
-| D — 双法典路由 | 11（3 例 ICNP 先占） | 准确率；先占子类（目标 100%） | **1.00**，先占 **100%** |
+| D — 双法典路由 | 11（3 例 ICNP 占用） | 有序路径对准确率；占用子类（目标 100%） | **1.00**（11/11）；占用 **3/3**，标注为不足以支持 100% 目标 |
 
 这些文件里的标注者（annotator）取值只有 `seed` 与 `curated-seed` 两种：既没有第三方标注者，也没有标注者间一致性度量。
 
-复现方式：`prokname bench --full --json > results.json`。留出门控（`prokname holdout`）强制 **A 推断子集**与已发布词库不相交。A 查找子集里那 15 个词库属按设计就是相交的，见 [`prokname bench`、`prokname holdout`](#prokname-bench--prokname-holdout)。
+复现方式：`prokname bench --full --json > results.json`。留出检查（`prokname holdout`）强制 **A 推断子集**与已发布词库不相交。A 查找子集里那 15 个词库属按设计就是相交的，见 [`prokname bench`、`prokname holdout`](#prokname-bench--prokname-holdout)。
 
-2026-09-04 扩充新增的用例一律标注 `curated-seed`。“待 M0 LPSN API 批量核验”这条显式注记只在 `a_set.json` 中逐例携带（55 例），其余套件在文件级 `_meta.expanded` 携带，并非每个套件的每个用例都带该注记。升级为 LPSN 衍生、留出集受控的论文级集合（不少于 1 920 例）属于 M1/M2 交付物。
+2026-09-04 扩充新增的用例一律标注 `curated-seed`。“待 LPSN API 批量核验”这条显式注记只在 `a_set.json` 中逐例携带（55 例），其余套件在文件级 `_meta.expanded` 携带，并非每个套件的每个用例都带该注记。升级为 LPSN 衍生、留出集受控的论文级集合（不少于 1 920 例）属于计划中的交付物。
 
-`bench --full` 报告的置信区间是对“逐例是否正确”向量做的**自助法**准确度区间，不是 macro-F1 的区间，在全对样本上会坍缩为一点。小样本的精确二项界限见[已知局限](#10-已知局限)。
+`bench --full` 报告的准确率与比率区间为精确 Clopper–Pearson 区间；自助法区间只用于 macro-F1，在全对样本上会坍缩为一点。小样本的单侧界限见[已知局限](#10-已知局限)。
 
 ---
 
@@ -415,15 +415,15 @@ print(report.verdict, [s.status for s in report.sources])
 
 | 资产 | 用途 | 状态 |
 |---|---|---|
-| `rules.json` | 阶元后缀、形容词范式、类型→类别映射 | M0 草案，待专家签字 |
+| `rules.json` | 阶元后缀、形容词范式、类型→类别映射 | 版本化草案；每条规则记录其条款是否已核验 |
 | `person_genitive.json` | 拉丁化变格范式表 + 已证实姓氏词库 + 默认规则 | 仅“已证实且 verified:true”的条目可断言合规；默认规则一律 `needs_review`；5 个范式中有 2 个（`first_declension_ia`、`third_declension_consonant`）标注 `verified: false`，`defaults` 下 4 条默认规则也全部 `verified: false` |
-| `genus_gender.json` | 查找词库（**58** 个人工整理的属：23 f / 20 m / 15 n） | 人工整理的种子 |
-| `type_genus_stems.json` | 型属属格词干 + 已证实的超属级名称（用于更高阶元推导） | M0 草案；驱动“未经证实即 `compliant=None`”的门控 |
+| `genus_gender.json` | 查找词库（**58** 个属：23 f / 20 m / 15 n） | 每条均于 2026-12-09 对照 LPSN 属页面核验（记录 URL 与访问日期） |
+| `type_genus_stems.json` | 型属属格词干 + 已证实的超属级名称（用于更高阶元推导） | 专家审阅草案；决定 `attestation_status`，与构词判定分开报告 |
 | `gender_endings.json` | 推断启发式（词素 → 例外 → 一般词尾） | 启发式，始终 `needs_review` |
 | `stems.json` | 用户可扩展的词干库 | 示例种子（尚未接入 CLI） |
 | `corpus_seed.json` | 近似名**演示**语料：16 条，`corpus_date` 2026-08-16（LPSN ×12、synthetic-demo ×2、SeqCode Registry ×1、NCBI ×1） | 仅测试/演示 |
 | `lpsn_status.json` | 可专家审阅的 LPSN `lpsn_taxonomic_status` 标签→类别映射（取代旧的子串判定） | 由 `dedup/lpsn.py` 消费；`prokname data` 已列出该资产 |
-| `rate_limit_budget.json` | 语料重建的 API 限流预算表 | M2 交付项 |
+| `rate_limit_budget.json` | 语料重建的 API 限流预算表 | 计划中的交付项 |
 
 `prokname data` 报告的是经 `engine/data.py::asset_status()` 接线的十个资产：上表九项，加上 SeqCode 占用快照 `seqcode_registered.json`。
 
@@ -443,7 +443,7 @@ print(report.verdict, [s.status for s in report.sources])
 |---|---|
 | `PROKNAME_LPSN_USER` / `PROKNAME_LPSN_PASSWORD` | LPSN API 凭据（或系统钥匙串，服务名 `prokname`） |
 | `PROKNAME_TAXDUMP_DIR` | NCBI taxdump 目录（离线 NCBI 查询、语料构建） |
-| `PROKNAME_LPSN_SNAPSHOT` | 本地 LPSN 官方导出目录——**保留项**（FR-10）；M0 前无适配器消费 |
+| `PROKNAME_LPSN_SNAPSHOT` | 本地 LPSN 官方导出目录——**保留项**（FR-10）；尚无适配器消费 |
 | `PROKNAME_CACHE_DIR` | 查重缓存目录（默认 `~/.cache/prokname`） |
 | `XDG_CONFIG_HOME` | 项目（`…/prokname/projects`）与配置（`…/prokname/config.json`）的根目录 |
 
@@ -468,7 +468,7 @@ print(report.verdict, [s.status for s in report.sources])
 - 安装可选的 online 扩展组（`pip install -e ".[online]"`，含官方 `lpsn` 客户端、`httpx` 与 `keyring`），存好凭据（keyring，或 `PROKNAME_LPSN_USER` 与 `PROKNAME_LPSN_PASSWORD`），再用 `--online` 运行。
 - 在明知权威源未查证的前提下解读本地近似名结果。
 
-**人名属格抛出 `GenitiveCellUnavailable`** 该姓氏既未在 `person_genitive.json` 中被证实，也没有任何有记录的默认规则能覆盖它——通常是因为姓氏以元音结尾，其拉丁化范式无法从拼写推断。相关默认范式格子按设计保持 `verified: false`，待 M0 对照 ICNP 正字法附录由专家签字。引擎拒绝臆测。
+**人名属格抛出 `GenitiveCellUnavailable`** 该姓氏既未在 `person_genitive.json` 中被证实，也没有任何有记录的默认规则能覆盖它——通常是因为姓氏以元音结尾，其拉丁化范式无法从拼写推断。相关默认范式格子按设计保持 `verified: false`，待对照 ICNP 正字法附录由专家签字。引擎拒绝臆测。
 
 **支持 GTDB 标签吗？**不支持——GTDB 占位标签不是 ICNP 或 SeqCode 下的名称，按设计既不解析也不映射。
 
@@ -478,15 +478,15 @@ print(report.verdict, [s.status for s in report.sources])
 
 以下为本仓库当前**真实**能证明的边界，逐条都是种子数据的属性，不是使用不当。
 
-- **仅为种子规模的基准。** A 74 / B1 26 / B2 17 / C 5×3 / D 11 例。所有“1.00”都是小样本全对：精确（Clopper–Pearson）95% 置信区间分别为 B1（26/26）[0.87, 1.00]、B2（17/17）[0.80, 1.00]、D（11/11）[0.72, 1.00]、D 先占子类（3/3）[0.29, 1.00]——3/3 不足以支撑“达成 100% 目标”。`bench --full` 打印的自助法区间是准确度区间，在全对样本上坍缩为一点。
-- **B1 的“漏报率 ≤ 1%”目标在当前数据下不可检验。** B1 只有 **4** 例负例，且集中在四条词源支中的两条（person 2、place 2、**feature 0、thing 0**）；0/4 的单侧 95% 上界为 **52.7%**，而没有负样本的分支根本不受该门控约束。
+- **仅为种子规模的基准。** A 74 / B1 26 / B2 17 / C 5×3 / D 11 例。所有“1.00”都是小样本全对：精确（Clopper–Pearson）95% 置信区间分别为 B1 判定一致（21/26）[0.6065, 0.9345]、B2 实名组（9/9）[0.6637, 1.00]、D（11/11）[0.7151, 1.00]、D 占用子类（3/3）[0.2924, 1.00]——3/3 不足以支撑“达成 100% 目标”。`bench --full` 打印的自助法区间只用于 macro-F1，在全对样本上坍缩为一点。
+- **B1 的“漏报率 ≤ 1%”目标在当前数据下不可检验。** B1 只有 **4** 例负例，且集中在四条词源支中的两条（person 2、place 2、**feature 0、thing 0**）；0/4 的单侧 95% 上界为 **52.7%**，而没有负样本的分支根本不受该检查约束。
 - **标注来源为自标注。** 基准集里 annotator 只有 `seed` 与 `curated-seed` 两种取值：没有第三方标注者，也没有标注者间一致性度量。
-- **专家签字尚未完成（M0）。** `rules.json`、`person_genitive.json` 与转写表均标注 M0 草案；依赖它们的结论只能表述为“可由专家审阅、待签字”，而非“已核验”。
-- **更高阶元后缀→法典的归属需要专家裁断。** `rules.json` 现在已为每个超属级后缀标注强度（`rank_suffix_policy`：`-aceae`/`-ales` 为 ICNP 强制，`-ota`/`-ia` 为 SeqCode 建议，`-idae`/`-ineae`/`-oideae`/`-eae`/`-inae` 为采纳植物学法规惯例），引擎也拒绝对“采纳惯例”级阶元断言合规。但 `rules.json` 仍把这些归属本身及其条款引证标注为 `verified: false`（`rule_citation_status`），因此“哪个后缀由哪部法典强制”仍是专家问题而非既定结论；`conserved_names` 只列 16 个保留名，远少于法规附录所列。
+- **专家签字尚未完成。** `rules.json`、`person_genitive.json` 与转写表均标注为草案；依赖它们的结论只能表述为“可由专家审阅、待签字”，而非“已核验”。
+- **更高阶元后缀→法典的归属已记录，仅一处仍属编辑问题。** `rules.json` 为每个超属级后缀记录强度与条款：`phylum`/`class`/`subclass` 为 ICNP Rule 8，`order`/`suborder`/`family`/`subfamily`/`tribe`/`subtribe` 为 ICNP Rule 9（依据 LPSN 术语表，2026-12-09 查阅），SeqCode Rule 15 与 Table 1 给出同四个主要后缀。subtribe 已被 2022 修订删除，引擎不为其给出构词判定。`conserved_names` 只列 16 个保留名，远少于法规附录所列。
 - **近似名语料是 16 条演示语料**（`corpus_seed.json`，`corpus_date` 2026-08-16；LPSN ×12、synthetic-demo ×2、SeqCode Registry ×1、NCBI ×1）。未在其上测量假阳率、召回率或阈值敏感性；`Wukomonas` 是演示用虚构属名。
 - **C 集对比从未运行。** `bench --full` 以 `skip_gan=True` 评估 C 套件；gan CLI 适配器与公平性协议存在但不产出任何对比数字，CI 也不安装 gan。
-- **录制的 HTTP 回放在常规 CI 中不存在。** 在线适配器由离线桩件客户端钉住；在 `tests/fixtures/` 下录出录制带需要真实 LPSN 凭据，属 M0/M2 事项（`tests/conftest.py` 已如实说明）。
-- **`taxonkit` 交叉验证门控是 opt-in，且随包 CI 镜像会跳过**：CI 只装 `.[dev]`，不安装 `taxonkit` 二进制；这 3 项测试收集后立即跳过，除非使用方自备该二进制。
+- **录制的 HTTP 回放在常规 CI 中不存在。** 在线适配器由离线桩件客户端钉住；在 `tests/fixtures/` 下录出录制带需要真实 LPSN 凭据，属待专家签字事项（`tests/conftest.py` 已如实说明）。
+- **`taxonkit` 交叉检查是 opt-in，且随包 CI 镜像会跳过**：CI 只装 `.[dev]`，不安装 `taxonkit` 二进制；这 3 项测试收集后立即跳过，除非使用方自备该二进制。
 - **`check` 今天在真实使用中无法为名称放行。** 没有任何权威源能答复“没有冲突”，因此实际检查只会退出 3（blocked）或 4（conflict）。
 
 英文版本见 [USAGE.md §10](USAGE.md#10-known-limitations)。

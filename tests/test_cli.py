@@ -42,10 +42,20 @@ def test_gen_human_mode_mentions_review():
     assert "beijingensis" in result.output
 
 
-def test_gen_missing_person_gender_shows_blocked_candidate():
+def test_gen_attested_person_epithet_needs_no_person_gender():
     result = runner.invoke(app, [
         "gen", "--stem", "Boyd", "--type", "person", "--rank", "species",
         "--genus", "Shigella", "--json",
+    ])
+    assert result.exit_code == 0
+    payload = json.loads(result.output)
+    assert payload["candidates"][0]["compliant"] is True
+
+
+def test_gen_unattested_person_without_gender_is_blocked():
+    result = runner.invoke(app, [
+        "gen", "--stem", "Smith", "--type", "person", "--rank", "species",
+        "--genus", "Escherichia", "--json",
     ])
     assert result.exit_code == 0
     payload = json.loads(result.output)
@@ -88,6 +98,7 @@ def test_route_icnp_occupied_conflict_guidance():
     ])
     assert result.exit_code == 0
     assert "conflict-guidance" in result.output
+    assert "no eligible path" in result.output.lower() or "conflict" in result.output
 
 
 def test_bench_passes():
@@ -108,7 +119,7 @@ def test_bench_full_writes_a_checkable_json_artifact(tmp_path):
     assert result.exit_code in (0, 1), result.output
     assert out.exists(), "bench --full must persist the report for whoever audits the run"
     payload = json.loads(out.read_text(encoding="utf-8"))
-    assert {"a_set", "b1_set", "b2_set", "c_set", "d_set", "gates_summary"} <= set(payload)
+    assert {"a_set", "b1_set", "b2_set", "c_set", "d_set", "checks_summary"} <= set(payload)
     assert payload["bench_output"]["path"] == str(out.resolve())
     eng = payload["a_set"]["a_inference"]["engine"]
     assert eng["accuracy"]["interval_method"] == "clopper_pearson_exact_binomial"
@@ -155,19 +166,19 @@ def test_bench_full_exit_code_follows_the_gates(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     result = runner.invoke(app, ["bench", "--full", "--json", "--output", "r.json"])
     payload = json.loads(result.output)
-    gates = payload["gates_summary"]
-    assert gates["b1_gate_status"] == "insufficient_evidence"
-    assert gates["evidence_debt"] == ["b1_fnr"]
-    assert gates["gates"]["b1_fnr"] is True, "debt must not read as a violation"
-    assert gates["passed"] is True
-    assert payload["b1_set"]["gate"]["target_statistically_certified"] is False, (
+    block = payload["checks_summary"]
+    assert block["checks"]["b1_false_negative_rate"]["status"] == "insufficient_evidence"
+    assert "b1_false_negative_rate" in block["evidence_debt"]
+    assert block["checks"]["b1_false_negative_rate"]["evidence_sufficient"] is False
+    assert block["passed"] is True
+    assert payload["b1_set"]["criterion"]["target_statistically_certified"] is False, (
         "an untested target must never be recorded as certified"
     )
     assert result.exit_code == 0
 
     human = runner.invoke(app, ["bench", "--full", "--no-output"])
-    assert "NOT CERTIFIED" in human.output
-    assert "gate FAILED" not in human.output
+    assert "could not be tested" in human.output
+    assert "completion check FAILED" not in human.output
 
     milestone = runner.invoke(app, ["bench", "--full", "--no-output",
                                     "--require-complete"])
@@ -176,8 +187,8 @@ def test_bench_full_exit_code_follows_the_gates(tmp_path, monkeypatch):
     # artifact and exit code must agree, because they are one evaluation
     milestone_json = runner.invoke(app, ["bench", "--full", "--json",
                                          "--no-output", "--require-complete"])
-    assert json.loads(milestone_json.output)["gates_summary"]["passed"] is False
-    assert "b1_fnr" in json.loads(milestone_json.output)["gates_summary"]["failed"]
+    assert json.loads(milestone_json.output)["checks_summary"]["passed"] is False
+    assert "b1_false_negative_rate" in json.loads(milestone_json.output)["checks_summary"]["blocking"]
 
 
 def test_bench_full_writes_the_same_gate_block_it_exits_on(tmp_path, monkeypatch):
@@ -185,9 +196,9 @@ def test_bench_full_writes_the_same_gate_block_it_exits_on(tmp_path, monkeypatch
     monkeypatch.chdir(tmp_path)
     invoked = runner.invoke(app, ["bench", "--full", "--output", "r.json"])
     written = json.loads((tmp_path / "r.json").read_text(encoding="utf-8"))
-    assert written["gates_summary"]["passed"] is (invoked.exit_code == 0)
-    assert written["gates_summary"] == evaluate_gates(
-        written, require_complete=written["gates_summary"]["require_complete"])
+    assert written["checks_summary"]["passed"] is (invoked.exit_code == 0)
+    assert written["checks_summary"] == evaluate_gates(
+        written, require_complete=written["checks_summary"]["require_complete"])
 
 
 def test_bench_full_prints_the_interval_kind_next_to_each_metric():

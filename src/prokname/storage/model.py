@@ -29,6 +29,22 @@ class Candidate:
     check_verdict: str | None = None  # dedup check result
     check_query: str | None = None  # the name the dedup check actually queried
     checked_at: str | None = None  # when that check ran (ISO-8601)
+    #: The verdict's own evidence state. `compliant=None` means "not asserted";
+    #: storing that as a plain null lost the difference between "the engine
+    #: chose not to rule" and "the field was never populated", so
+    #: `needs_review` is persisted explicitly along with the two sub-verdicts
+    #: and the wording of every warning. A project reloaded from disk therefore
+    #: carries the same audit trail as the live result.
+    needs_review: bool = False
+    agreement: bool | None = None
+    evidence_verified: bool = False
+    orthography_ok: bool = True
+    formation_verdict: bool | None = None
+    attestation_status: str | None = None
+    availability_verdict: bool | None = None
+    possible_categories: list[str] = field(default_factory=list)
+    #: Fingerprint of the rule/lexicon assets this candidate was produced with.
+    asset_fingerprint: str | None = None
     created_at: str = ""
 
     def __post_init__(self):
@@ -70,6 +86,15 @@ class Candidate:
             "gender": self.gender,
             "derivation": self.derivation,
             "compliant": self.compliant,
+            "needs_review": self.needs_review,
+            "agreement": self.agreement,
+            "evidence_verified": self.evidence_verified,
+            "orthography_ok": self.orthography_ok,
+            "formation_verdict": self.formation_verdict,
+            "attestation_status": self.attestation_status,
+            "availability_verdict": self.availability_verdict,
+            "possible_categories": self.possible_categories,
+            "asset_fingerprint": self.asset_fingerprint,
             "warnings": self.warnings,
             "score": self.score,
             "notes": self.notes,
@@ -105,6 +130,16 @@ class Candidate:
             gender=data.get("gender"),
             derivation=data.get("derivation", ""),
             compliant=data.get("compliant"),
+            needs_review=bool(data.get("needs_review",
+                                      data.get("compliant") is None)),
+            agreement=data.get("agreement"),
+            evidence_verified=bool(data.get("evidence_verified", False)),
+            orthography_ok=bool(data.get("orthography_ok", True)),
+            formation_verdict=data.get("formation_verdict"),
+            attestation_status=data.get("attestation_status"),
+            availability_verdict=data.get("availability_verdict"),
+            possible_categories=list(data.get("possible_categories") or []),
+            asset_fingerprint=data.get("asset_fingerprint"),
             warnings=warnings,
             score=data.get("score", 0),
             notes=data.get("notes", ""),
