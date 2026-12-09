@@ -7,6 +7,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-09
+
+Patch release with no behavioural change. It fixes the five lint errors that made
+the continuous-integration lint job fail on the 0.2.0 tag: an unused import in the
+benchmark evaluator, two lines over the 100-character limit, and two files without
+a trailing newline. The 0.2.0 wheel and archived source are functionally identical;
+this release exists so that a tagged commit is also a lint-clean one.
+
 ## [0.2.0] - 2026-12-09
 
 Substantive revision of the decision engine and the benchmark report. The verdict

@@ -45,7 +45,7 @@ from __future__ import annotations
 # tests/test_version_consistency.py checks the mirrors that cannot. Keep it a
 # plain string assignment — the resolver below rebinds `__version__` through
 # tuple unpacking, which their regex does not match.
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 #: Explicit copy of what *this source tree* declares. Never rebound.
 SOURCE_VERSION: str = __version__

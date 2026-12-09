@@ -17,7 +17,7 @@ authors:
 # (Zeng and Wang, 2026) and on the manuscript; a software record that names
 # only one of them is an attribution gap, not a scoping decision.
 type: software
-version: 0.2.0
+version: 0.2.1
 date-released: "2026-12-09"
 # The Zenodo concept DOI, not a version DOI: it resolves to the latest archived
 # release and never needs bumping alongside `version`, so it cannot drift.
@@ -30,9 +30,8 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.23052777"
     description: "Concept DOI (latest release)"
-  - type: doi
-    value: "10.5281/zenodo.25007768"
-    description: "Version DOI (this release)"
+  # The version DOI for this release is recorded here after Zenodo publishes
+  # the record for the tag. The concept DOI above stays valid across versions.
 license: MIT
 license-url: "https://opensource.org/licenses/MIT"
 repository-code: "https://github.com/ZengZichao/ProkName"
@@ -70,7 +69,7 @@ preferred-citation:
       orcid: "https://orcid.org/0000-0001-8715-1386"
   # Second mirror of the single source of truth — keep equal to the
   # `version:` above; tests/test_version_consistency.py enforces both.
-  version: 0.2.0
+  version: 0.2.1
   date-released: "2026-12-09"
   doi: "10.5281/zenodo.23052777"
   license: MIT

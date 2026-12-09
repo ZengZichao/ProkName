@@ -5,7 +5,7 @@
 # exists in the build environment (it needs the version to fetch the source),
 # so the recipe has to keep its own literal. It is one of the mirrors checked
 # by tests/test_version_consistency.py; bump it together with the release.
-{% set version = "0.2.0" %}
+{% set version = "0.2.1" %}
 
 package:
   name: {{ name|lower }}
