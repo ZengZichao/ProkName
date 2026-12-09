@@ -6,7 +6,7 @@ release is only reproducible if those artefacts can be handed to an archive (Zen
 figshare, an institutional repository) as one snapshot rather than re-derived from a git
 checkout by whoever needs them. This script assembles that snapshot.
 
-    python3 scripts/make_deposit.py --out ../ProkName-数据存档包
+    python3 scripts/make_deposit.py --out ../ProkName-数据存档
 
 Contents written:
     rule_assets/       src/prokname/data/*.json          (versioned nomenclatural rules)
@@ -88,7 +88,7 @@ def main() -> int:
     from prokname.diagnostics import ensure_reportable_output
     ensure_reportable_output()
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(REPO.parent / "ProkName-数据存档包"))
+    ap.add_argument("--out", default=str(REPO.parent / "ProkName-数据存档"))
     ap.add_argument("--skip-bench", action="store_true")
     args = ap.parse_args()
     out = Path(args.out)
@@ -143,11 +143,11 @@ Built by: `python3 scripts/make_deposit.py` (deterministic; no network access).
   so this snapshot ships it with the Registry's attribution and the per-name `https://seqco.de/i:<id>`
   URIs retained in `_meta`.
 
-## Before upload (maintainer actions)
+## Publication (maintainer actions)
 1. Upload this directory to Zenodo (or figshare) and **reserve** a DOI. Do not publish
    before the LPSN batch verification if the licence audit is unfinished.
-2. Record the `concept DOI` + `version DOI` in `CITATION.cff`, so the archive record and
-   the repository cite the same release.
+2. Record the `concept DOI` + `version DOI` in `CITATION.cff` and in the `Published:` line
+   at the top of this file, so the archive record and the repository cite the same release.
 3. Re-run `prokname bench --full --json` and compare it with `results/` after
    removing the volatile fields (`run_at`, `bench_output`, and the interpreter line
    inside `generated_by`):

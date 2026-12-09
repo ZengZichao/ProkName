@@ -93,7 +93,7 @@ jobs:
         # unable to signal an actual regression.
         run: prokname bench --full --json
 
-      - name: M1 evidence debt (informational, must stay visible)
+      - name: Evidence debt (informational, must stay visible)
         # `--require-complete` is milestone mode and currently fails: the B1
         # miss-rate target needs >=299 expert-labelled negative cases per
         # etymology_type branch, and the seed set has 0 for `feature`/`thing`.
@@ -105,14 +105,14 @@ jobs:
           if prokname bench --full --no-output --require-complete; then
             echo "every gate target is testable with the shipped data."
           else
-            echo "::warning title=M1 evidence debt::bench --require-complete failed: a gate target is untestable with the shipped seed (add expert-labelled B1 negatives, >=299 per etymology_type branch) or a real violation appeared. Read the output above - a genuine violation must block the merge."
+            echo "::warning title=Evidence debt::bench --require-complete failed: a gate target is untestable with the shipped seed (add expert-labelled B1 negatives, >=299 per etymology_type branch) or a real violation appeared. Read the output above - a genuine violation must block the merge."
             exit 1
           fi
 
       - name: Run holdout integrity check (blocking)
         run: prokname holdout
 
-      - name: Run M0 example verification
+      - name: Run example verification
         run: python scripts/verify_examples.py
 
   wheel-smoke:
@@ -217,7 +217,7 @@ jobs:
       #            a pinned record field was renamed (full_name -> name_string),
       #            so LPSN's identity guard no longer matches and a known name
       #            degrades to not_found — the exact silent-drift mode this job
-      #            exists to catch (the always-unavailable, M0-gated SeqCode
+      #            exists to catch (the always-unavailable, credential-gated SeqCode
       #            adapter turns that into BLOCKED rather than a false clean
       #            verdict);
       #   exit 0/1/2 — an authority unexpectedly cleared a published name, or
